@@ -12,6 +12,29 @@ export type CameraMode =
 
 export type ColorPalette = "TRUE_COLOR" | "VOYAGER_ENHANCED";
 export type VoyagerLensMode = "WAC" | "NAC";
+export type RenderBackendType =
+  | "WebGPU"
+  | "WebGL2 (Fallback)"
+  | "Initializing";
+export type AudioCtxStatus =
+  | "uninitialized"
+  | "suspended"
+  | "running"
+  | "closed";
+
+export interface DiagnosticsSnapshot {
+  backend: RenderBackendType;
+  fps: number;
+  frameTimeMs: number;
+  drawCalls: number;
+  triangles: number;
+  rapierTotalBodies: number;
+  rapierActiveBodies: number;
+  rapierColliders: number;
+  audioState: AudioCtxStatus;
+  audioSampleRate: number;
+  audioActiveVoices: number;
+}
 
 export interface ProbeTelemetry {
   altitudeKm: number;
@@ -34,6 +57,8 @@ interface SimState {
   voyagerLensMode: VoyagerLensMode;
   voyagerVidiconFilter: boolean;
   activeMilestoneId: string | null;
+  diagnosticsOpen: boolean;
+  diagnostics: DiagnosticsSnapshot;
   setCameraMode: (mode: CameraMode) => void;
   setColorPalette: (palette: ColorPalette) => void;
   setTimeScale: (timeScale: number) => void;
@@ -48,6 +73,27 @@ interface SimState {
   toggleVoyagerOpticalView: () => void;
   toggleVoyagerLens: () => void;
   toggleVoyagerVidicon: () => void;
+  toggleDiagnostics: () => void;
+  updateRenderDiagnostics: (
+    partial: Pick<
+      DiagnosticsSnapshot,
+      "backend" | "fps" | "frameTimeMs" | "drawCalls" | "triangles"
+    >,
+  ) => void;
+  updatePhysicsDiagnostics: (
+    partial: Pick<
+      DiagnosticsSnapshot,
+      | "rapierTotalBodies"
+      | "rapierActiveBodies"
+      | "rapierColliders"
+    >,
+  ) => void;
+  updateAudioDiagnostics: (
+    partial: Pick<
+      DiagnosticsSnapshot,
+      "audioState" | "audioSampleRate" | "audioActiveVoices"
+    >,
+  ) => void;
 }
 
 export const useSimStore = create<SimState>((set) => ({
@@ -69,6 +115,20 @@ export const useSimStore = create<SimState>((set) => ({
   voyagerLensMode: "WAC",
   voyagerVidiconFilter: true,
   activeMilestoneId: "approach",
+  diagnosticsOpen: false,
+  diagnostics: {
+    backend: "Initializing",
+    fps: 0,
+    frameTimeMs: 0,
+    drawCalls: 0,
+    triangles: 0,
+    rapierTotalBodies: 0,
+    rapierActiveBodies: 0,
+    rapierColliders: 0,
+    audioState: "uninitialized",
+    audioSampleRate: 0,
+    audioActiveVoices: 0,
+  },
   setCameraMode: (cameraMode) =>
     set((state) =>
       cameraMode === "VOYAGER_1989" &&
@@ -124,5 +184,21 @@ export const useSimStore = create<SimState>((set) => ({
   toggleVoyagerVidicon: () =>
     set((state) => ({
       voyagerVidiconFilter: !state.voyagerVidiconFilter,
+    })),
+  toggleDiagnostics: () =>
+    set((state) => ({
+      diagnosticsOpen: !state.diagnosticsOpen,
+    })),
+  updateRenderDiagnostics: (partial) =>
+    set((state) => ({
+      diagnostics: { ...state.diagnostics, ...partial },
+    })),
+  updatePhysicsDiagnostics: (partial) =>
+    set((state) => ({
+      diagnostics: { ...state.diagnostics, ...partial },
+    })),
+  updateAudioDiagnostics: (partial) =>
+    set((state) => ({
+      diagnostics: { ...state.diagnostics, ...partial },
     })),
 }));

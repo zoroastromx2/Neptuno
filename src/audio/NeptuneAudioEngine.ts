@@ -93,7 +93,9 @@ export class NeptuneAudioEngine {
     }
 
     const unlock = () => {
-      void this.init();
+      if (this.enabled) {
+        void this.init();
+      }
       cleanup();
     };
     const cleanup = () => {
@@ -445,6 +447,25 @@ export class NeptuneAudioEngine {
     }
     this.analyser.getByteFrequencyData(target);
     return true;
+  }
+
+  public getDiagnostics(): {
+    audioState: "uninitialized" | "suspended" | "running" | "closed";
+    audioSampleRate: number;
+    audioActiveVoices: number;
+  } {
+    const audioState = this.ctx
+      ? this.ctx.state === "running"
+        ? "running"
+        : this.ctx.state === "closed"
+          ? "closed"
+          : "suspended"
+      : "uninitialized";
+    return {
+      audioState,
+      audioSampleRate: this.ctx ? this.ctx.sampleRate : 0,
+      audioActiveVoices: this.activeImpactVoices,
+    };
   }
 
   public dispose(): void {

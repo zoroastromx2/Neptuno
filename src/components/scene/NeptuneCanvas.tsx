@@ -20,11 +20,13 @@ import { SunAndStars } from "./SunAndStars";
 import { CameraController } from "./CameraController";
 import { Voyager1989Flyby } from "./Voyager1989Flyby";
 import { WebGPUPostProcessing } from "./WebGPUPostProcessing";
+import { RenderDiagnosticsProbe } from "./RenderDiagnosticsProbe";
 import { useSceneSystem } from "./SceneContext";
 import { useSimStore } from "@/store/useSimStore";
 import { PlanetaryColliders } from "../physics/PlanetaryColliders";
 import { RingBouldersPhysics } from "../physics/RingBouldersPhysics";
 import { ReconProbePhysics } from "../physics/ReconProbePhysics";
+import { PhysicsDiagnosticsProbe } from "../physics/PhysicsDiagnosticsProbe";
 
 const SUN_LIGHT_POSITION: [number, number, number] = [
   SUN_POSITION.x,
@@ -79,6 +81,7 @@ export function NeptuneCanvas() {
         color="#e8f3ff"
       />
       <SunAndStars />
+      <RenderDiagnosticsProbe />
 
       <Suspense fallback={null}>
         <group
@@ -96,6 +99,7 @@ export function NeptuneCanvas() {
             axialTiltQuaternion={NEPTUNE_GROUP_QUATERNION}
           />
           <ReconProbePhysics />
+          <PhysicsDiagnosticsProbe />
         </Physics>
 
         {cameraMode === "VOYAGER_1989" ? (

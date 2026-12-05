@@ -19,6 +19,7 @@ import {
   type CameraMode,
   type ColorPalette,
 } from "@/store/useSimStore";
+import { DiagnosticsPanel } from "./DiagnosticsPanel";
 
 const CAMERA_OPTIONS: Array<{
   id: CameraMode;
@@ -466,6 +467,8 @@ export function NeptuneHUD() {
         <span>2024 RECALIBRACIÓN</span>
         <span>TRITÓN 156,885° RETRÓGRADO</span>
       </footer>
+
+      <DiagnosticsPanel />
     </div>
   );
 }
