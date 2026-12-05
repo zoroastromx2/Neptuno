@@ -3,6 +3,7 @@
 import {
   useEffect,
   useRef,
+  useState,
   type ChangeEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
@@ -187,10 +188,15 @@ export function NeptuneHUD() {
   const audioEnabled = useSimStore((state) => state.audioEnabled);
   const masterVolume = useSimStore((state) => state.masterVolume);
   const telemetry = useSimStore((state) => state.probeTelemetry);
+  const showMoonOrbits = useSimStore((state) => state.showMoonOrbits);
   const setCameraMode = useSimStore((state) => state.setCameraMode);
   const setColorPalette = useSimStore((state) => state.setColorPalette);
   const setAudioEnabled = useSimStore((state) => state.setAudioEnabled);
   const setMasterVolume = useSimStore((state) => state.setMasterVolume);
+  const toggleMoonOrbits = useSimStore(
+    (state) => state.toggleMoonOrbits,
+  );
+  const [consoleOpen, setConsoleOpen] = useState(true);
 
   useEffect(() => {
     const cleanup = neptuneAudio.bindAutoUnlock();
@@ -252,6 +258,16 @@ export function NeptuneHUD() {
     neptuneAudio.setMasterVolume(nextVolume);
   };
 
+  const handleConsoleToggle = () => {
+    playClick("toggle");
+    setConsoleOpen((current) => !current);
+  };
+
+  const handleMoonOrbitToggle = () => {
+    playClick("toggle");
+    toggleMoonOrbits();
+  };
+
   const isPiloting = cameraMode === "PILOT_PROBE";
 
   return (
@@ -279,16 +295,34 @@ export function NeptuneHUD() {
       </header>
 
       <section
-        className="control-panel glass-panel"
+        className={`control-panel glass-panel ${
+          consoleOpen ? "is-open" : "is-collapsed"
+        }`}
         aria-label="Controles de simulación"
       >
-        <div className="panel-kicker">
+        <button
+          type="button"
+          className="panel-kicker panel-toggle"
+          onClick={handleConsoleToggle}
+          aria-expanded={consoleOpen}
+          aria-controls="mission-console-body"
+          aria-label={
+            consoleOpen
+              ? "Contraer consola de misión"
+              : "Expandir consola de misión"
+          }
+        >
           <span>CONSOLA DE MISIÓN</span>
           <span className="panel-live">
             <span className="signal-dot" /> EN LÍNEA
           </span>
-        </div>
+          <span className="panel-toggle-icon" aria-hidden="true">
+            {consoleOpen ? "−" : "+"}
+          </span>
+        </button>
 
+        {consoleOpen ? (
+          <div id="mission-console-body" className="panel-body">
         <div className="panel-section">
           <div className="section-heading">
             <span>CÁMARA</span>
@@ -377,10 +411,40 @@ export function NeptuneHUD() {
           </div>
         </div>
 
+        <div className="panel-section">
+          <div className="section-heading">
+            <span>VISUALIZACIÓN LUNAR</span>
+            <span className="section-index">04</span>
+          </div>
+          <button
+            type="button"
+            className={`moon-orbit-control ${
+              showMoonOrbits ? "is-active" : ""
+            }`}
+            aria-pressed={showMoonOrbits}
+            onClick={handleMoonOrbitToggle}
+          >
+            <span className="moon-orbit-control-label">
+              ÓRBITAS DE LUNAS
+            </span>
+            <span className="moon-orbit-control-state">
+              {showMoonOrbits ? "VISIBLES" : "OCULTAS"}
+            </span>
+            <span
+              className="moon-orbit-control-switch"
+              aria-hidden="true"
+            >
+              <span />
+            </span>
+          </button>
+        </div>
+
         <div className="panel-footer">
           <span>ARCOS ADAMS · 2,54 R<sub>N</sub></span>
           <span>{ADAMS_ARCS.map((arc) => arc.name).join(" · ")}</span>
         </div>
+          </div>
+        ) : null}
       </section>
 
       <section className="telemetry glass-panel" aria-live="polite">

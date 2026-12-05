@@ -261,6 +261,130 @@ button {
   font-size: 7px;
 }
 
+.panel-toggle {
+  width: 100%;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid rgba(135, 203, 234, 0.11);
+  background: transparent;
+  color: var(--muted-strong);
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel-toggle:hover {
+  color: var(--ice);
+}
+
+.panel-toggle .panel-live {
+  margin-left: auto;
+}
+
+.panel-toggle-icon {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  margin-left: 8px;
+  place-items: center;
+  border: 1px solid rgba(129, 224, 255, 0.24);
+  color: var(--cyan);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.control-panel.is-collapsed {
+  width: auto;
+  min-width: 232px;
+  padding: 10px 13px;
+}
+
+.control-panel.is-collapsed .panel-toggle {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.moon-orbit-control {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid rgba(132, 205, 235, 0.16);
+  border-radius: 1px;
+  background: rgba(105, 182, 214, 0.04);
+  color: var(--muted-strong);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  text-align: left;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.moon-orbit-control:hover {
+  border-color: rgba(129, 224, 255, 0.34);
+  background: rgba(76, 176, 215, 0.1);
+  color: var(--ice);
+}
+
+.moon-orbit-control.is-active {
+  border-color: rgba(99, 245, 198, 0.34);
+  background: rgba(37, 162, 128, 0.11);
+}
+
+.moon-orbit-control-label {
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.moon-orbit-control-state {
+  margin-left: auto;
+  color: rgba(157, 199, 214, 0.68);
+  font-size: 6px;
+  letter-spacing: 0.05em;
+}
+
+.moon-orbit-control.is-active .moon-orbit-control-state {
+  color: #8bffdc;
+}
+
+.moon-orbit-control-switch {
+  display: flex;
+  width: 23px;
+  height: 12px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid rgba(132, 183, 203, 0.25);
+  border-radius: 999px;
+  background: rgba(5, 14, 24, 0.5);
+}
+
+.moon-orbit-control-switch span {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(132, 183, 203, 0.7);
+  transition:
+    transform 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.moon-orbit-control.is-active .moon-orbit-control-switch {
+  border-color: rgba(99, 245, 198, 0.42);
+  background: rgba(37, 162, 128, 0.18);
+}
+
+.moon-orbit-control.is-active .moon-orbit-control-switch span {
+  background: #8bffdc;
+  box-shadow: 0 0 7px rgba(99, 245, 198, 0.78);
+  transform: translateX(11px);
+}
+
 .panel-section {
   padding-top: 13px;
 }
@@ -321,7 +445,9 @@ button {
 
 .mode-button:focus-visible,
 .palette-button:focus-visible,
-.audio-toggle:focus-visible {
+.audio-toggle:focus-visible,
+.panel-toggle:focus-visible,
+.moon-orbit-control:focus-visible {
   outline: 1px solid var(--cyan);
   outline-offset: 2px;
 }
