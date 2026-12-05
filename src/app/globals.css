@@ -1775,3 +1775,400 @@ button {
     transition-duration: 0.001ms !important;
   }
 }
+
+.moon-catalog {
+  position: absolute;
+  top: 156px;
+  left: 32px;
+  z-index: 6;
+  display: flex;
+  width: 334px;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: auto;
+  font-family: var(--font-mono);
+}
+
+.moon-catalog-pill {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  color: var(--muted-strong);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  letter-spacing: 0.08em;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.moon-catalog-pill:hover {
+  border-color: rgba(129, 224, 255, 0.36);
+  background: rgba(76, 176, 215, 0.1);
+}
+
+.moon-catalog-dot,
+.moon-dot {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgba(120, 158, 174, 0.65);
+}
+
+.moon-catalog-dot.is-inner,
+.moon-dot.is-inner {
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+}
+
+.moon-catalog-dot.is-prograde,
+.moon-dot.is-prograde {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.62);
+}
+
+.moon-catalog-dot.is-retrograde,
+.moon-dot.is-retrograde {
+  background: #c084fc;
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.68);
+}
+
+.moon-catalog-dot.is-neutral {
+  background: rgba(132, 183, 203, 0.55);
+}
+
+.moon-catalog-title {
+  color: var(--aqua);
+  letter-spacing: 0.12em;
+}
+
+.moon-catalog-current {
+  overflow: hidden;
+  margin-left: auto;
+  color: var(--ice);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moon-catalog-chevron {
+  color: var(--cyan);
+  font-size: 8px;
+  line-height: 1;
+}
+
+.moon-catalog-panel {
+  position: relative;
+  max-height: min(62vh, 574px);
+  padding: 11px 13px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.moon-catalog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(135, 203, 234, 0.11);
+  color: var(--muted-strong);
+  font-size: 6.5px;
+  letter-spacing: 0.12em;
+}
+
+.moon-catalog-head span:last-child {
+  color: var(--cyan);
+}
+
+.moon-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 9px;
+}
+
+.moon-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 7px;
+  border: 1px solid rgba(132, 205, 235, 0.16);
+  border-radius: 1px;
+  background: rgba(105, 182, 214, 0.04);
+  color: rgba(157, 199, 214, 0.72);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 6px;
+  letter-spacing: 0.07em;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.moon-tab span {
+  color: var(--muted);
+}
+
+.moon-tab:hover,
+.moon-tab.is-active {
+  border-color: rgba(129, 224, 255, 0.35);
+  background: rgba(76, 176, 215, 0.12);
+  color: var(--ice);
+}
+
+.moon-tab.is-active span {
+  color: var(--aqua);
+}
+
+.moon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 176px;
+  margin-top: 7px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(84, 214, 255, 0.34) transparent;
+  scrollbar-width: thin;
+}
+
+.moon-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 25px;
+  padding: 4px 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-strong);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  text-align: left;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.moon-row:hover {
+  border-color: rgba(129, 224, 255, 0.18);
+  background: rgba(76, 176, 215, 0.08);
+  color: var(--ice);
+}
+
+.moon-row.is-selected {
+  border-color: rgba(129, 224, 255, 0.34);
+  background: rgba(76, 176, 215, 0.14);
+  color: var(--aqua);
+}
+
+.moon-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moon-row-meta {
+  color: rgba(142, 190, 210, 0.65);
+  font-size: 6px;
+  white-space: nowrap;
+}
+
+.moon-disclaimer {
+  margin: 8px 0 0;
+  padding: 6px 7px;
+  border-left: 1px solid rgba(245, 158, 11, 0.5);
+  color: rgba(227, 196, 123, 0.82);
+  font-size: 5.8px;
+  letter-spacing: 0.035em;
+  line-height: 1.45;
+}
+
+.moon-switches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(135, 203, 234, 0.09);
+}
+
+.moon-switch {
+  padding: 5px 6px;
+  border: 1px solid rgba(132, 205, 235, 0.14);
+  border-radius: 1px;
+  background: rgba(105, 182, 214, 0.03);
+  color: rgba(143, 184, 201, 0.65);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 5.8px;
+  letter-spacing: 0.06em;
+  text-align: left;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.moon-switch:hover {
+  border-color: rgba(129, 224, 255, 0.3);
+  color: var(--ice);
+}
+
+.moon-switch.is-on {
+  border-color: rgba(99, 245, 198, 0.34);
+  background: rgba(37, 162, 128, 0.12);
+  color: #8bffdc;
+}
+
+.moon-focus-card {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(135, 203, 234, 0.12);
+}
+
+.moon-focus-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ice);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+}
+
+.moon-focus-head span:last-child {
+  color: var(--muted);
+  font-size: 6.5px;
+  letter-spacing: 0.02em;
+}
+
+.moon-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 9px;
+  margin-top: 8px;
+}
+
+.moon-facts div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(135, 203, 234, 0.07);
+}
+
+.moon-facts span {
+  color: rgba(128, 170, 189, 0.68);
+  font-size: 5.6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.moon-facts strong {
+  overflow: hidden;
+  color: rgba(218, 240, 249, 0.92);
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moon-summary {
+  margin: 8px 0 0;
+  color: rgba(166, 202, 217, 0.82);
+  font-family: var(--font-ui);
+  font-size: 8.5px;
+  line-height: 1.45;
+}
+
+.moon-return {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(129, 224, 255, 0.24);
+  border-radius: 1px;
+  background: rgba(76, 176, 215, 0.07);
+  color: var(--aqua);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 6px;
+  letter-spacing: 0.1em;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.moon-return:hover {
+  border-color: rgba(129, 224, 255, 0.46);
+  background: rgba(76, 176, 215, 0.15);
+}
+
+.moon-label {
+  pointer-events: auto;
+  padding: 3px 6px;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  border-radius: 1px;
+  background: rgba(3, 12, 20, 0.82);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  color: #b9e9ff;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 6px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.moon-label.is-prograde {
+  border-color: rgba(245, 158, 11, 0.42);
+  color: #ffd28b;
+}
+
+.moon-label.is-retrograde {
+  border-color: rgba(192, 132, 252, 0.45);
+  color: #e6cbff;
+}
+
+.moon-label:hover,
+.moon-label.is-selected {
+  border-color: rgba(156, 238, 255, 0.78);
+  background: rgba(17, 47, 62, 0.92);
+  color: var(--ice);
+}
+
+@media (max-width: 1180px) {
+  .moon-catalog {
+    top: 145px;
+    left: 24px;
+    width: 312px;
+  }
+}
+
+@media (max-width: 820px) {
+  .moon-catalog {
+    top: 174px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+
+  .moon-catalog-panel {
+    max-height: min(38vh, 350px);
+  }
+}

@@ -14,6 +14,7 @@ import {
   SUN_POSITION,
 } from "@/math/neptuneConstants";
 import { Neptune } from "./Neptune";
+import { NeptuneMoonSystem } from "./NeptuneMoonSystem";
 import { NeptuneRings } from "./NeptuneRings";
 import { Triton } from "./Triton";
 import { SunAndStars } from "./SunAndStars";
@@ -44,7 +45,7 @@ export function NeptuneCanvas() {
       camera={{
         fov: 45,
         near: 0.1,
-        far: 2500,
+        far: 6000,
         position: [0, 20, 61],
       }}
       gl={async (props) => {
@@ -92,6 +93,7 @@ export function NeptuneCanvas() {
           <NeptuneRings />
         </group>
         <Triton />
+        <NeptuneMoonSystem />
 
         <Physics gravity={[0, 0, 0]} timeStep="vary">
           <PlanetaryColliders />

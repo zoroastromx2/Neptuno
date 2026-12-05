@@ -4,12 +4,18 @@ import { useMemo, useRef } from "react";
 import type { RapierRigidBody } from "@react-three/rapier";
 import { Group, Vector3, type Object3D } from "three";
 import { getTritonOrbitPosition } from "@/math/neptuneConstants";
+import { MINOR_NEPTUNE_MOONS } from "@/data/neptuneMoonsCatalog";
 import { SceneSystemProvider, type SceneSystemRefs } from "./SceneContext";
 import { NeptuneCanvas } from "./NeptuneCanvas";
 
 export default function NeptuneExperience() {
   const initialTritonPosition = useMemo(() => getTritonOrbitPosition(0), []);
   const tritonPosition = useRef<Vector3>(initialTritonPosition);
+  const moonPositions = useRef(
+    new Map(
+      MINOR_NEPTUNE_MOONS.map((moon) => [moon.id, new Vector3()]),
+    ),
+  );
   const probeBodyRef = useRef<RapierRigidBody | null>(null);
   const neptuneGroupRef = useRef<Group | null>(null);
   const voyagerInstrumentRef = useRef<Object3D | null>(null);
@@ -17,6 +23,7 @@ export default function NeptuneExperience() {
   const sceneRefs = useMemo<SceneSystemRefs>(
     () => ({
       tritonPosition,
+      moonPositions,
       probeBodyRef,
       neptuneGroupRef,
       voyagerInstrumentRef,

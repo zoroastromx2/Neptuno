@@ -57,6 +57,12 @@ interface SimState {
   voyagerLensMode: VoyagerLensMode;
   voyagerVidiconFilter: boolean;
   activeMilestoneId: string | null;
+  showInnerMoons: boolean;
+  showOuterMoons: boolean;
+  showMoonOrbits: boolean;
+  showMoonLabels: boolean;
+  selectedMoonId: string | null;
+  outerMoonSpeedMultiplier: number;
   diagnosticsOpen: boolean;
   diagnostics: DiagnosticsSnapshot;
   setCameraMode: (mode: CameraMode) => void;
@@ -73,6 +79,12 @@ interface SimState {
   toggleVoyagerOpticalView: () => void;
   toggleVoyagerLens: () => void;
   toggleVoyagerVidicon: () => void;
+  toggleInnerMoons: () => void;
+  toggleOuterMoons: () => void;
+  toggleMoonOrbits: () => void;
+  toggleMoonLabels: () => void;
+  selectMoon: (id: string | null) => void;
+  clearMoonFocus: () => void;
   toggleDiagnostics: () => void;
   updateRenderDiagnostics: (
     partial: Pick<
@@ -115,6 +127,12 @@ export const useSimStore = create<SimState>((set) => ({
   voyagerLensMode: "WAC",
   voyagerVidiconFilter: true,
   activeMilestoneId: "approach",
+  showInnerMoons: true,
+  showOuterMoons: true,
+  showMoonOrbits: true,
+  showMoonLabels: false,
+  selectedMoonId: null,
+  outerMoonSpeedMultiplier: 120,
   diagnosticsOpen: false,
   diagnostics: {
     backend: "Initializing",
@@ -139,8 +157,9 @@ export const useSimStore = create<SimState>((set) => ({
             voyagerPlaying: true,
             voyagerOpticalView: false,
             activeMilestoneId: "approach",
+            selectedMoonId: null,
           }
-        : { cameraMode },
+        : { cameraMode, selectedMoonId: null },
     ),
   setColorPalette: (colorPalette) => set({ colorPalette }),
   setTimeScale: (timeScale) => set({ timeScale }),
@@ -185,6 +204,41 @@ export const useSimStore = create<SimState>((set) => ({
     set((state) => ({
       voyagerVidiconFilter: !state.voyagerVidiconFilter,
     })),
+  toggleInnerMoons: () =>
+    set((state) => ({
+      showInnerMoons: !state.showInnerMoons,
+    })),
+  toggleOuterMoons: () =>
+    set((state) => ({
+      showOuterMoons: !state.showOuterMoons,
+    })),
+  toggleMoonOrbits: () =>
+    set((state) => ({
+      showMoonOrbits: !state.showMoonOrbits,
+    })),
+  toggleMoonLabels: () =>
+    set((state) => ({
+      showMoonLabels: !state.showMoonLabels,
+    })),
+  selectMoon: (id) =>
+    set(
+      id
+        ? {
+            selectedMoonId: id,
+            cameraMode: id === "triton" ? "TRITON" : "ORBIT",
+            voyagerOpticalView: false,
+          }
+        : {
+            selectedMoonId: null,
+            cameraMode: "ORBIT",
+          },
+    ),
+  clearMoonFocus: () =>
+    set({
+      selectedMoonId: null,
+      cameraMode: "ORBIT",
+      voyagerOpticalView: false,
+    }),
   toggleDiagnostics: () =>
     set((state) => ({
       diagnosticsOpen: !state.diagnosticsOpen,

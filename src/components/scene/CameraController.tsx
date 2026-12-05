@@ -17,11 +17,25 @@ import {
   getVoyagerPosition,
   getVoyagerTargetPosition,
 } from "@/data/voyager1989Mission";
+import {
+  getMoonById,
+  getMoonVisualRadiusWorld,
+} from "@/data/neptuneMoonsCatalog";
 import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
 
 const UP = new Vector3(0, 1, 0);
 const DEFAULT_FOV = 45;
+const DEFAULT_CAMERA_POSITION = new Vector3(0, 20, 61);
+const DEFAULT_CAMERA_TARGET = new Vector3(0, 0, 0);
+
+function getMoonFocusDistance(moonId: string): number {
+  const moon = getMoonById(moonId);
+  if (!moon) {
+    return 4;
+  }
+  return Math.max(2.4, getMoonVisualRadiusWorld(moon) * 15);
+}
 
 export function CameraController() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -35,12 +49,19 @@ export function CameraController() {
   const activeMilestoneId = useSimStore(
     (state) => state.activeMilestoneId,
   );
+  const selectedMoonId = useSimStore(
+    (state) => state.selectedMoonId,
+  );
   const camera = useThree(
     (state) => state.camera,
   ) as PerspectiveCamera;
   const clock = useThree((state) => state.clock);
-  const { tritonPosition, probeBodyRef, voyagerInstrumentRef } =
-    useSceneSystem();
+  const {
+    tritonPosition,
+    probeBodyRef,
+    voyagerInstrumentRef,
+    moonPositions,
+  } = useSceneSystem();
   const modeStartRef = useRef(clock.elapsedTime);
   const previousModeRef = useRef(cameraMode);
   const lastMilestoneRef = useRef(activeMilestoneId);
@@ -48,6 +69,9 @@ export function CameraController() {
   const fovOverrideRef = useRef<number | null>(
     getVoyagerMilestoneById(activeMilestoneId)?.defaultFov ?? null,
   );
+  const moonFocusIdRef = useRef<string | null>(null);
+  const moonFocusTransitionRef = useRef(0);
+  const moonFocusHomeRef = useRef(false);
 
   const scratch = useMemo(
     () => ({
@@ -63,6 +87,10 @@ export function CameraController() {
       voyagerTargetNext: new Vector3(),
       voyagerPreviousShip: new Vector3(),
       voyagerPreviousValid: false,
+      moonPrevious: new Vector3(),
+      moonDelta: new Vector3(),
+      moonOffset: new Vector3(),
+      moonDesired: new Vector3(),
     }),
     [],
   );
@@ -111,6 +139,14 @@ export function CameraController() {
   }, [camera, cameraMode, clock, scratch, voyagerOpticalView]);
 
   useEffect(() => {
+    if (cameraMode !== "ORBIT") {
+      moonFocusIdRef.current = null;
+      moonFocusTransitionRef.current = 0;
+      moonFocusHomeRef.current = false;
+    }
+  }, [cameraMode]);
+
+  useEffect(() => {
     if (
       (cameraMode !== "VOYAGER_1989" || !voyagerOpticalView) &&
       Math.abs(camera.fov - DEFAULT_FOV) > 0.001
@@ -124,6 +160,81 @@ export function CameraController() {
     const smoothedDelta = 1 - Math.exp(-delta * 4.2);
 
     if (cameraMode === "ORBIT") {
+      const controls = controlsRef.current;
+
+      if (selectedMoonId && selectedMoonId !== "triton") {
+        const target = moonPositions.current.get(selectedMoonId);
+        if (target) {
+          if (moonFocusIdRef.current !== selectedMoonId) {
+            moonFocusIdRef.current = selectedMoonId;
+            moonFocusTransitionRef.current = 1;
+            moonFocusHomeRef.current = false;
+            scratch.moonPrevious.copy(target);
+            if (controls) {
+              scratch.moonOffset
+                .copy(camera.position)
+                .sub(controls.target);
+            } else {
+              scratch.moonOffset.copy(camera.position).sub(target);
+            }
+            if (scratch.moonOffset.lengthSq() < 0.0004) {
+              scratch.moonOffset.set(0.72, 0.56, 1);
+            }
+            scratch.moonOffset
+              .normalize()
+              .multiplyScalar(getMoonFocusDistance(selectedMoonId));
+          }
+
+          scratch.moonDelta.copy(target).sub(scratch.moonPrevious);
+          camera.position.add(scratch.moonDelta);
+
+          if (moonFocusTransitionRef.current > 0) {
+            scratch.moonDesired.copy(target).add(scratch.moonOffset);
+            camera.position.lerp(
+              scratch.moonDesired,
+              1 - Math.exp(-delta * 4.5),
+            );
+            moonFocusTransitionRef.current = Math.max(
+              0,
+              moonFocusTransitionRef.current - delta,
+            );
+          }
+
+          if (controls) {
+            controls.target.lerp(
+              target,
+              moonFocusTransitionRef.current > 0
+                ? 1 - Math.exp(-delta * 7)
+                : 1,
+            );
+            controls.update();
+          }
+          scratch.moonPrevious.copy(target);
+          return;
+        }
+      }
+
+      if (moonFocusIdRef.current !== null) {
+        moonFocusIdRef.current = null;
+        moonFocusHomeRef.current = true;
+      }
+
+      if (moonFocusHomeRef.current) {
+        const blend = 1 - Math.exp(-delta * 4);
+        camera.position.lerp(DEFAULT_CAMERA_POSITION, blend);
+        if (controls) {
+          controls.target.lerp(DEFAULT_CAMERA_TARGET, blend);
+          controls.update();
+          if (
+            camera.position.distanceToSquared(DEFAULT_CAMERA_POSITION) <
+              0.0025 &&
+            controls.target.lengthSq() < 0.0004
+          ) {
+            moonFocusHomeRef.current = false;
+          }
+        }
+        return;
+      }
       return;
     }
 
@@ -283,8 +394,14 @@ export function CameraController() {
       }
       enableDamping
       dampingFactor={0.055}
-      minDistance={cameraMode === "VOYAGER_1989" ? 3.5 : 16}
-      maxDistance={360}
+      minDistance={
+        cameraMode === "VOYAGER_1989"
+          ? 3.5
+          : selectedMoonId && cameraMode === "ORBIT"
+            ? 0.4
+            : 16
+      }
+      maxDistance={1200}
       enablePan={cameraMode !== "VOYAGER_1989"}
       rotateSpeed={0.42}
       zoomSpeed={0.72}

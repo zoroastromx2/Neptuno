@@ -1,15 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import {
+  useFrame,
+  type ThreeEvent,
+} from "@react-three/fiber";
 import { DoubleSide, type Group } from "three";
+import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import { TRITON_RADIUS_WORLD } from "@/math/neptuneConstants";
 import { createTritonMaterial } from "@/shaders/tsl/createTritonMaterial";
+import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
 
 export function Triton() {
   const groupRef = useRef<Group>(null);
   const tritonPosition = useSceneSystem().tritonPosition;
+  const showOuterMoons = useSimStore((state) => state.showOuterMoons);
+  const selectMoon = useSimStore((state) => state.selectMoon);
   const { material } = useMemo(() => createTritonMaterial(), []);
 
   useEffect(() => {
@@ -26,9 +33,15 @@ export function Triton() {
     groupRef.current.rotation.y = state.clock.elapsedTime * 0.006;
   });
 
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    neptuneAudio.playUiClick("select");
+    selectMoon("triton");
+  };
+
   return (
-    <group ref={groupRef}>
-      <mesh material={material}>
+    <group ref={groupRef} visible={showOuterMoons}>
+      <mesh material={material} onClick={handleClick}>
         <sphereGeometry args={[TRITON_RADIUS_WORLD, 96, 64]} />
       </mesh>
       <mesh scale={1.024}>

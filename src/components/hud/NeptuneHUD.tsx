@@ -20,6 +20,7 @@ import {
   type ColorPalette,
 } from "@/store/useSimStore";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
+import { MoonCatalogPanel } from "./MoonCatalogPanel";
 
 const CAMERA_OPTIONS: Array<{
   id: CameraMode;
@@ -469,6 +470,7 @@ export function NeptuneHUD() {
       </footer>
 
       <DiagnosticsPanel />
+      <MoonCatalogPanel />
     </div>
   );
 }
