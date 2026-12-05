@@ -220,6 +220,12 @@ export function NeptuneHUD() {
   const showGuideStars = useSimStore(
     (state) => state.showGuideStars,
   );
+  const showZodiacalLight = useSimStore(
+    (state) => state.showZodiacalLight,
+  );
+  const showAnamorphicFlare = useSimStore(
+    (state) => state.showAnamorphicFlare,
+  );
   const setCameraMode = useSimStore((state) => state.setCameraMode);
   const setColorPalette = useSimStore((state) => state.setColorPalette);
   const setSkyExposureMode = useSimStore(
@@ -235,6 +241,12 @@ export function NeptuneHUD() {
   );
   const toggleGuideStars = useSimStore(
     (state) => state.toggleGuideStars,
+  );
+  const toggleZodiacalLight = useSimStore(
+    (state) => state.toggleZodiacalLight,
+  );
+  const toggleAnamorphicFlare = useSimStore(
+    (state) => state.toggleAnamorphicFlare,
   );
   const [consoleOpen, setConsoleOpen] = useState(true);
 
@@ -337,6 +349,22 @@ export function NeptuneHUD() {
     } else {
       playClick("toggle");
     }
+    event.currentTarget.blur();
+  };
+
+  const handleZodiacalToggle = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+  ) => {
+    playClick("toggle");
+    toggleZodiacalLight();
+    event.currentTarget.blur();
+  };
+
+  const handleAnamorphicFlareToggle = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+  ) => {
+    playClick("toggle");
+    toggleAnamorphicFlare();
     event.currentTarget.blur();
   };
 
@@ -524,6 +552,30 @@ export function NeptuneHUD() {
               title="Star Tracker · C"
             >
               Star Tracker
+            </button>
+          </div>
+          <div className="celestial-toggle-row sky-effects-toggle-row">
+            <button
+              type="button"
+              className={`celestial-toggle ${
+                showZodiacalLight ? "is-active" : ""
+              }`}
+              aria-pressed={showZodiacalLight}
+              onClick={handleZodiacalToggle}
+              title="Luz zodiacal eclíptica y Gegenschein"
+            >
+              Luz Zodiacal
+            </button>
+            <button
+              type="button"
+              className={`celestial-toggle ${
+                showAnamorphicFlare ? "is-active" : ""
+              }`}
+              aria-pressed={showAnamorphicFlare}
+              onClick={handleAnamorphicFlareToggle}
+              title="Flare anamórfico solar 30 UA"
+            >
+              Flare Anamórfico
             </button>
           </div>
         </div>

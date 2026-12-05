@@ -1,4 +1,4 @@
-import { BackSide } from "three";
+import { BackSide, Vector3 } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   Fn,
@@ -12,9 +12,11 @@ import {
   float,
   floor,
   fract,
+  max,
   mix,
   mx_cell_noise_float,
   mx_fractal_noise_float,
+  normalize,
   oneMinus,
   positionLocal,
   pow,
@@ -26,12 +28,17 @@ import {
   GALACTIC_CENTER_XYZ,
   GALACTIC_UP_XYZ,
 } from "@/data/brightStarsCatalog";
+import { SUN_DIRECTION } from "@/math/neptuneConstants";
 
 const DEG2RAD = Math.PI / 180;
 
 export function createGalacticSkyMaterial() {
   const uSkyExposure = uniform(1);
   const uFovScale = uniform(1);
+  const uSunDirection = uniform(
+    new Vector3().copy(SUN_DIRECTION).normalize(),
+  );
+  const uZodiacalIntensity = uniform(1);
   const material = new MeshBasicNodeMaterial();
   material.side = BackSide;
   material.depthWrite = false;
@@ -144,13 +151,60 @@ export function createGalacticSkyMaterial() {
       .mul(0.22)
       .mul(mix(0.5, 1.15, cloudNoise));
 
+    const sunDirection = normalize(uSunDirection);
+    const absEclLat = abs(dir.y);
+    const cosSun = dot(dir, sunDirection);
+    const sunForward = smoothstep(-0.25, 0.995, cosSun);
+    const innerCone = exp(
+      pow(absEclLat.div(0.11), 2.0).negate(),
+    )
+      .mul(pow(max(cosSun, 0.0), 3.5))
+      .mul(0.22);
+    const broadBand = exp(
+      pow(absEclLat.div(0.24), 2.0).negate(),
+    ).mul(float(0.022).add(sunForward.mul(0.055)));
+    const zodiacalNoise = mx_fractal_noise_float(
+      dir.mul(2.8),
+      2,
+      2.0,
+      0.5,
+    )
+      .mul(0.12)
+      .add(1.0);
+    const antiSun = max(
+      dot(dir, sunDirection.negate()),
+      0.0,
+    );
+    const gegenschein = pow(antiSun, 26.0)
+      .mul(exp(pow(absEclLat.div(0.16), 2.0).negate()))
+      .mul(0.038);
+    const zodiacalBase = innerCone
+      .add(broadBand)
+      .mul(zodiacalNoise)
+      .add(gegenschein);
+    const zodiacalWarmth = clamp(
+      sunForward.mul(0.72).add(gegenschein.mul(9.0)),
+      0.0,
+      1.0,
+    );
+    const zodiacalColor = mix(
+      vec3(0.16, 0.19, 0.24),
+      vec3(0.3, 0.27, 0.22),
+      zodiacalWarmth,
+    );
+    const zodiacal = zodiacalColor
+      .mul(zodiacalBase)
+      .mul(uZodiacalIntensity)
+      .mul(uSkyExposure);
+
     const diffuse = clamp(
       nebulaColor
         .mul(bandWithRift)
         .mul(0.2)
         .add(vec3(0.09, 0.12, 0.19).mul(lmcGlow))
         .add(vec3(0.08, 0.1, 0.16).mul(smcGlow))
-        .mul(uSkyExposure),
+        .mul(uSkyExposure)
+        .add(zodiacal),
       0.0,
       0.72,
     );
@@ -224,6 +278,11 @@ export function createGalacticSkyMaterial() {
   material.colorNode = skyColor;
   return {
     material,
-    uniforms: { uSkyExposure, uFovScale },
+    uniforms: {
+      uSkyExposure,
+      uFovScale,
+      uSunDirection,
+      uZodiacalIntensity,
+    },
   };
 }

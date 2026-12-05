@@ -24,6 +24,7 @@ import { createGalacticSkyMaterial } from "@/shaders/tsl/createGalacticSkyMateri
 import { createSpectralStarMaterial } from "@/shaders/tsl/createSpectralStarMaterial";
 import { createDistantSunMaterial } from "@/shaders/tsl/createDistantSunMaterial";
 import { createSpectralStarGeometry } from "@/data/spectralStarField";
+import { sunFlareState } from "@/math/sunFlareState";
 import { useSceneSystem } from "./SceneContext";
 import { useSimStore } from "@/store/useSimStore";
 
@@ -32,6 +33,9 @@ const STAR_SHELL_RATIO = 0.78;
 const SUN_SHELL_RATIO = 0.72;
 const SUN_GLARE_DIAMETER_DEG = 1.2;
 const NEPTUNE_INV_QUAT = NEPTUNE_GROUP_QUATERNION.clone().invert();
+const sunWorldPosScratch = new Vector3();
+const sunNdcScratch = new Vector3();
+const camForwardScratch = new Vector3();
 
 export function SunAndStars() {
   const camera = useThree(
@@ -42,6 +46,7 @@ export function SunAndStars() {
   const starMeshRef = useRef<InstancedMesh>(null);
   const exposureRef = useRef(1);
   const fovScaleRef = useRef(1);
+  const zodiacalRef = useRef(1);
 
   const skyBundle = useMemo(createGalacticSkyMaterial, []);
   const sunBundle = useMemo(createDistantSunMaterial, []);
@@ -81,7 +86,6 @@ export function SunAndStars() {
 
   const scratch = useMemo(
     () => ({
-      camForward: new Vector3(),
       cameraDir: new Vector3(),
       localOrigin: new Vector3(),
       localSunDir: new Vector3(),
@@ -116,7 +120,7 @@ export function SunAndStars() {
     }
 
     group.position.copy(camera.position);
-    camera.getWorldDirection(scratch.camForward);
+    camera.getWorldDirection(camForwardScratch);
 
     scratch.localOrigin
       .copy(camera.position)
@@ -174,10 +178,27 @@ export function SunAndStars() {
       tritonVisibility,
     );
     sunBundle.uSunVisibility.value = sunVisibility;
+    sunFlareState.sunVisibility = sunVisibility;
+    sunFlareState.limbGrazing =
+      sunVisibility > 0.01 && sunVisibility < 0.65
+        ? Math.sin(
+            ((sunVisibility - 0.01) / 0.64) * Math.PI,
+          )
+        : 0;
+
+    camera.updateMatrixWorld();
+    sunWorldPosScratch
+      .copy(camera.position)
+      .addScaledVector(SUN_DIRECTION, 1000.0);
+    sunNdcScratch.copy(sunWorldPosScratch).project(camera);
+    sunFlareState.screenX = sunNdcScratch.x * 0.5 + 0.5;
+    sunFlareState.screenY = 0.5 - sunNdcScratch.y * 0.5;
+    sunFlareState.inFrontOfCamera =
+      camForwardScratch.dot(SUN_DIRECTION) > 0.02 ? 1 : 0;
 
     const sunGlare =
       Math.pow(
-        Math.max(0, scratch.camForward.dot(SUN_DIRECTION)),
+        Math.max(0, camForwardScratch.dot(SUN_DIRECTION)),
         3,
       ) * sunVisibility;
     const distance = Math.max(
@@ -230,6 +251,15 @@ export function SunAndStars() {
       (targetFovScale - fovScaleRef.current) * fovDamping;
     skyBundle.uniforms.uFovScale.value = fovScaleRef.current;
     starBundle.uniforms.uFovScale.value = fovScaleRef.current;
+    sunFlareState.fovScale = targetFovScale;
+
+    const zodiacalTarget =
+      useSimStore.getState().showZodiacalLight ? 1 : 0;
+    const zodiacalDamping = 1 - Math.exp(-delta * 4);
+    zodiacalRef.current +=
+      (zodiacalTarget - zodiacalRef.current) * zodiacalDamping;
+    skyBundle.uniforms.uZodiacalIntensity.value =
+      zodiacalRef.current;
   });
 
   return (

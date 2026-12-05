@@ -2879,6 +2879,10 @@ button {
   margin-top: 6px;
 }
 
+.sky-effects-toggle-row {
+  margin-top: 4px;
+}
+
 .celestial-toggle {
   flex: 1;
   padding: 5px 6px;

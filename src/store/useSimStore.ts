@@ -88,6 +88,8 @@ interface SimState {
   photoCaptureRequest: number;
   showConstellations: boolean;
   showGuideStars: boolean;
+  showZodiacalLight: boolean;
+  showAnamorphicFlare: boolean;
   selectedGuideStarId: string | null;
   starLookTargetDir: [number, number, number] | null;
   diagnostics: DiagnosticsSnapshot;
@@ -124,6 +126,8 @@ interface SimState {
   requestPhotoCapture: () => void;
   toggleConstellations: () => void;
   toggleGuideStars: () => void;
+  toggleZodiacalLight: () => void;
+  toggleAnamorphicFlare: () => void;
   setSelectedGuideStar: (id: string | null) => void;
   lookAtGuideStar: (starId: string) => void;
   clearStarLookTarget: () => void;
@@ -184,6 +188,8 @@ export const useSimStore = create<SimState>((set) => ({
   photoCaptureRequest: 0,
   showConstellations: false,
   showGuideStars: false,
+  showZodiacalLight: true,
+  showAnamorphicFlare: true,
   selectedGuideStarId: null,
   starLookTargetDir: null,
   diagnostics: {
@@ -378,6 +384,14 @@ export const useSimStore = create<SimState>((set) => ({
   toggleGuideStars: () =>
     set((state) => ({
       showGuideStars: !state.showGuideStars,
+    })),
+  toggleZodiacalLight: () =>
+    set((state) => ({
+      showZodiacalLight: !state.showZodiacalLight,
+    })),
+  toggleAnamorphicFlare: () =>
+    set((state) => ({
+      showAnamorphicFlare: !state.showAnamorphicFlare,
     })),
   setSelectedGuideStar: (selectedGuideStarId) =>
     set({ selectedGuideStarId }),
