@@ -1,24 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
+import { Html, useGLTF } from "@react-three/drei";
 import {
   AdditiveBlending,
+  Box3,
   DoubleSide,
   MathUtils,
+  Mesh,
   Object3D,
   OctahedronGeometry,
   TubeGeometry,
-  Vector2,
   Vector3,
   type Group,
-  type Mesh,
 } from "three";
-import {
-  MeshBasicNodeMaterial,
-  MeshStandardNodeMaterial,
-} from "three/webgpu";
+import { MeshBasicNodeMaterial } from "three/webgpu";
 import { mix, uniform, vec3 } from "three/tsl";
 import {
   NEPTUNE_RADIUS_WORLD,
@@ -36,12 +33,64 @@ import {
 } from "@/data/voyager1989Mission";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import { createVoyagerTrajectoryMaterial } from "@/shaders/tsl/createTrajectoryMaterial";
+import { assetPath } from "@/lib/assetPath";
 import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
 
 const FORWARD = new Vector3(0, 0, 1);
 const PROBE_AUDIO_MIN_RADIUS = NEPTUNE_RADIUS_WORLD * 1.03;
 const PROBE_AUDIO_RADIUS_SPAN = NEPTUNE_RADIUS_WORLD * 1.8;
+const VOYAGER_MODEL_URL = assetPath("/models/voyager_2.glb");
+const VOYAGER_MODEL_TARGET_LENGTH = 12;
+
+// Modelo: "Crusader 5 probe No.2" por qa (Sketchfab), CC-BY-4.0.
+function VoyagerGLBModel() {
+  const { scene } = useGLTF(VOYAGER_MODEL_URL);
+
+  const model = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse((object) => {
+      if (object.name === "Object_4") {
+        object.visible = false;
+      }
+      if (object instanceof Mesh) {
+        object.castShadow = false;
+        object.receiveShadow = false;
+        const materials = Array.isArray(object.material)
+          ? object.material
+          : [object.material];
+        for (const material of materials) {
+          if ("emissive" in material && material.emissive) {
+            material.emissive.set("#0a1620");
+            if ("emissiveIntensity" in material) {
+              material.emissiveIntensity = Math.max(
+                Number(material.emissiveIntensity) || 0,
+                0.55,
+              );
+            }
+          }
+        }
+      }
+    });
+
+    const bounds = new Box3().setFromObject(clone);
+    const size = bounds.getSize(new Vector3());
+    const center = bounds.getCenter(new Vector3());
+    const longest = Math.max(size.x, size.y, size.z);
+    clone.position.copy(center).multiplyScalar(-1);
+
+    return {
+      object: clone,
+      scale: VOYAGER_MODEL_TARGET_LENGTH / Math.max(longest, 0.001),
+    };
+  }, [scene]);
+
+  return (
+    <group scale={model.scale}>
+      <primitive object={model.object} />
+    </group>
+  );
+}
 
 export function Voyager1989Flyby() {
   const camera = useThree((state) => state.camera);
@@ -123,54 +172,6 @@ export function Voyager1989Flyby() {
     [],
   );
 
-  const dishProfile = useMemo(
-    () => [
-      new Vector2(0, 0),
-      new Vector2(0.18, 0.02),
-      new Vector2(0.36, 0.08),
-      new Vector2(0.54, 0.18),
-      new Vector2(0.68, 0.3),
-      new Vector2(0.78, 0.4),
-    ],
-    [],
-  );
-
-  const materials = useMemo(() => {
-    const dish = new MeshStandardNodeMaterial({
-      color: "#e8eef2",
-      roughness: 0.68,
-      metalness: 0.04,
-      side: DoubleSide,
-    });
-    const gold = new MeshStandardNodeMaterial({
-      color: "#f5b82e",
-      roughness: 0.25,
-      metalness: 0.9,
-    });
-    const metal = new MeshStandardNodeMaterial({
-      color: "#aeb8c0",
-      roughness: 0.36,
-      metalness: 0.78,
-    });
-    const dark = new MeshStandardNodeMaterial({
-      color: "#171c20",
-      roughness: 0.55,
-      metalness: 0.42,
-    });
-    const rtg = new MeshStandardNodeMaterial({
-      color: "#30363b",
-      roughness: 0.48,
-      metalness: 0.62,
-      flatShading: true,
-    });
-    const instrument = new MeshStandardNodeMaterial({
-      color: "#0b1115",
-      roughness: 0.38,
-      metalness: 0.72,
-    });
-    return { dish, gold, metal, dark, rtg, instrument };
-  }, []);
-
   useEffect(() => {
     voyagerInstrumentRef.current = instrumentMountRef.current;
     return () => {
@@ -199,14 +200,10 @@ export function Voyager1989Flyby() {
       for (const visual of markerVisuals) {
         visual.material.dispose();
       }
-      for (const material of Object.values(materials)) {
-        material.dispose();
-      }
     };
   }, [
     markerGeometry,
     markerVisuals,
-    materials,
     trajectoryGeometry,
     trajectoryMaterial,
   ]);
@@ -251,7 +248,7 @@ export function Voyager1989Flyby() {
       const distance = camera.position.distanceTo(
         scratch.shipPosition,
       );
-      const targetScale = MathUtils.clamp(distance / 26, 0.34, 1.15);
+      const targetScale = MathUtils.clamp(distance / 20, 0.4, 1.3);
       const currentScale = shipGroupRef.current.scale.x;
       const blend = 1 - Math.exp(-delta * 8);
       shipGroupRef.current.scale.setScalar(
@@ -272,17 +269,18 @@ export function Voyager1989Flyby() {
       const active = milestone.id === currentMilestone.id;
       const hovered = milestone.id === hoveredMilestoneRef.current;
       markerVisuals[index].uGlow.value = active
-        ? 1.15
+        ? 0.8
         : hovered
-          ? 0.78
-          : 0.26 + Math.sin(state.clock.elapsedTime * 2.1 + index) * 0.07;
+          ? 0.55
+          : 0.18 + Math.sin(state.clock.elapsedTime * 2.1 + index) * 0.05;
       const markerMesh = markerMeshRefs.current[index];
       if (markerMesh) {
+        markerMesh.visible = !active;
         const distance = camera.position.distanceTo(
           milestonePositions[index],
         );
         markerMesh.scale.setScalar(
-          MathUtils.clamp(distance / 30, 0.7, 5),
+          MathUtils.clamp(distance / 45, 0.5, 2.5),
         );
       }
     }
@@ -379,120 +377,13 @@ export function Voyager1989Flyby() {
         ref={shipGroupRef}
         visible={!voyagerOpticalView}
       >
-        <mesh
-          material={materials.gold}
-          rotation={[Math.PI / 2, 0, 0]}
-        >
-          <cylinderGeometry args={[0.34, 0.34, 0.72, 10]} />
-        </mesh>
-
-        <group
-          position={[0, 0, -0.38]}
-          rotation={[-Math.PI / 2, 0, 0]}
-        >
-          <mesh material={materials.dish}>
-            <latheGeometry args={[dishProfile, 64]} />
-          </mesh>
-        </group>
-        <mesh
-          material={materials.metal}
-          position={[0, 0, -0.86]}
-          rotation={[Math.PI / 2, 0, 0]}
-        >
-          <cylinderGeometry args={[0.045, 0.065, 0.42, 10]} />
-        </mesh>
-        <mesh
-          material={materials.dark}
-          position={[0, 0, -1.08]}
-          rotation={[Math.PI / 2, 0, 0]}
-        >
-          <coneGeometry args={[0.11, 0.22, 10]} />
-        </mesh>
-
-        <mesh
-          material={materials.metal}
-          position={[0.9, 0.12, 0]}
-          rotation={[0, 0, Math.PI / 2]}
-        >
-          <cylinderGeometry args={[0.022, 0.022, 1.15, 6]} />
-        </mesh>
-        {[-0.18, 0, 0.18].map((offset) => (
-          <mesh
-            key={offset}
-            material={materials.rtg}
-            position={[1.58, offset, 0]}
-            rotation={[0, 0, Math.PI / 2]}
-          >
-            <cylinderGeometry args={[0.09, 0.09, 0.5, 12]} />
-          </mesh>
-        ))}
-
-        <mesh
-          material={materials.metal}
-          position={[-1.35, 0.12, 0]}
-          rotation={[0, 0, Math.PI / 2]}
-        >
-          <cylinderGeometry args={[0.016, 0.016, 2.1, 5]} />
-        </mesh>
-        {[-0.7, -1.1, -1.5, -1.9].map((x) => (
-          <mesh
-            key={x}
-            material={materials.metal}
-            position={[x, 0.12, 0]}
-          >
-            <boxGeometry args={[0.035, 0.42, 0.035]} />
-          </mesh>
-        ))}
-
-        <mesh
-          material={materials.metal}
-          position={[0.1, 0.3, 0.28]}
-          rotation={[0.7, 0.4, 0.25]}
-        >
-          <cylinderGeometry args={[0.01, 0.01, 1.7, 5]} />
-        </mesh>
-        <mesh
-          material={materials.metal}
-          position={[-0.18, 0.18, 0.24]}
-          rotation={[-0.55, -0.72, 0.4]}
-        >
-          <cylinderGeometry args={[0.008, 0.008, 1.45, 5]} />
-        </mesh>
-
-        <group position={[-0.52, -0.3, -0.12]}>
-          <mesh
-            material={materials.metal}
-            position={[0, 0, -0.42]}
-            rotation={[Math.PI / 2, 0, 0]}
-          >
-            <cylinderGeometry args={[0.035, 0.035, 0.72, 8]} />
-          </mesh>
-          <mesh
-            material={materials.instrument}
-            position={[0, 0.04, -0.82]}
-          >
-            <boxGeometry args={[0.34, 0.26, 0.3]} />
-          </mesh>
-          <mesh
-            material={materials.metal}
-            position={[0, 0.04, -1.0]}
-            rotation={[Math.PI / 2, 0, 0]}
-          >
-            <cylinderGeometry args={[0.06, 0.09, 0.22, 12]} />
-          </mesh>
-          <object3D
-            ref={instrumentMountRef}
-            position={[0, 0.04, -1.14]}
-          />
-        </group>
-
-        <mesh
-          material={materials.dark}
-          position={[0, -0.28, 0.22]}
-          rotation={[Math.PI / 2, 0, 0]}
-        >
-          <cylinderGeometry args={[0.08, 0.12, 0.18, 10]} />
-        </mesh>
+        <Suspense fallback={null}>
+          <VoyagerGLBModel />
+        </Suspense>
+        <object3D
+          ref={instrumentMountRef}
+          position={[0, 0.18, 4.6]}
+        />
       </group>
     </group>
   );
