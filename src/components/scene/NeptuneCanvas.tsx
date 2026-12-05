@@ -1,0 +1,103 @@
+"use client";
+
+import { Suspense } from "react";
+import { Canvas } from "@react-three/fiber";
+import { Physics } from "@react-three/rapier";
+import {
+  ACESFilmicToneMapping,
+  type WebGLRenderer,
+} from "three";
+import { WebGPURenderer } from "three/webgpu";
+import {
+  NEPTUNE_AXIAL_TILT_RAD,
+  NEPTUNE_GROUP_QUATERNION,
+  SUN_POSITION,
+} from "@/math/neptuneConstants";
+import { Neptune } from "./Neptune";
+import { NeptuneRings } from "./NeptuneRings";
+import { Triton } from "./Triton";
+import { SunAndStars } from "./SunAndStars";
+import { CameraController } from "./CameraController";
+import { WebGPUPostProcessing } from "./WebGPUPostProcessing";
+import { useSceneSystem } from "./SceneContext";
+import { PlanetaryColliders } from "../physics/PlanetaryColliders";
+import { RingBouldersPhysics } from "../physics/RingBouldersPhysics";
+import { ReconProbePhysics } from "../physics/ReconProbePhysics";
+
+const SUN_LIGHT_POSITION: [number, number, number] = [
+  SUN_POSITION.x,
+  SUN_POSITION.y,
+  SUN_POSITION.z,
+];
+
+export function NeptuneCanvas() {
+  const { neptuneGroupRef } = useSceneSystem();
+
+  return (
+    <Canvas
+      dpr={[1, 2]}
+      camera={{
+        fov: 45,
+        near: 0.1,
+        far: 2500,
+        position: [0, 20, 61],
+      }}
+      gl={async (props) => {
+        const renderer = new WebGPURenderer({
+          canvas: props.canvas as HTMLCanvasElement,
+          antialias: true,
+          powerPreference: "high-performance",
+        });
+        renderer.toneMapping = ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        await renderer.init();
+        const backend = renderer.backend as unknown as {
+          isWebGPUBackend?: boolean;
+        };
+        console.info(
+          `[NEPTUNO] WebGPURenderer initialized · backend: ${
+            backend.isWebGPUBackend ? "WebGPU" : "WebGL 2"
+          }`,
+        );
+        return renderer as unknown as WebGLRenderer;
+      }}
+      style={{
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+      }}
+    >
+      <color attach="background" args={["#01030a"]} />
+      <ambientLight intensity={0.05} color="#8bb8de" />
+      <directionalLight
+        position={SUN_LIGHT_POSITION}
+        intensity={1.85}
+        color="#e8f3ff"
+      />
+      <SunAndStars />
+
+      <Suspense fallback={null}>
+        <group
+          ref={neptuneGroupRef}
+          rotation={[0, 0, NEPTUNE_AXIAL_TILT_RAD]}
+        >
+          <Neptune />
+          <NeptuneRings />
+        </group>
+        <Triton />
+
+        <Physics gravity={[0, 0, 0]} timeStep="vary">
+          <PlanetaryColliders />
+          <RingBouldersPhysics
+            axialTiltQuaternion={NEPTUNE_GROUP_QUATERNION}
+          />
+          <ReconProbePhysics />
+        </Physics>
+
+        <CameraController />
+        <WebGPUPostProcessing />
+      </Suspense>
+    </Canvas>
+  );
+}
