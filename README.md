@@ -1,20 +1,20 @@
 <div align="center">
 
-# ♆ Neptune WebGPU Simulation
+# ♆ Neptuno WebGPU Simulation
 
 **Simulación planetaria 3D de Neptuno, sus arcos del Anillo Adams, Tritón y el sobrevuelo histórico de Voyager 2 (1989) — renderizada con Three.js WebGPU + TSL, físicas Rapier y audio 100% sintetizado.**
 
-**Interactive 3D simulation of Neptune, its Adams Ring arcs, retrograde moon Triton, and the historical 1989 Voyager 2 flyby — powered by Three.js WebGPU + TSL, Rapier physics, and 100% procedural Web Audio synthesis.**
+**Interactive 3D simulation of Neptuno, its Adams Ring arcs, retrograde moon Triton, and the historical 1989 Voyager 2 flyby — powered by Three.js WebGPU + TSL, Rapier physics, and 100% procedural Web Audio synthesis.**
 
-[![Deploy to GitHub Pages](https://github.com/zoroastromx2/neptune/actions/workflows/deploy.yml/badge.svg)](https://github.com/zoroastromx2/neptune/actions/workflows/deploy.yml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0ea5e9?style=flat&logo=githubpages)](https://zoroastromx2.github.io/neptune/)
+[![Deploy to GitHub Pages](https://github.com/zoroastromx2/Neptuno/actions/workflows/deploy.yml/badge.svg)](https://github.com/zoroastromx2/Neptuno/actions/workflows/deploy.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0ea5e9?style=flat&logo=githubpages)](https://zoroastromx2.github.io/Neptuno/)
 [![Three.js WebGPU + TSL](https://img.shields.io/badge/Three.js-WebGPU%20%2B%20TSL-111827?style=flat&logo=threedotjs)](https://threejs.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-Static%20Export-000000?style=flat&logo=nextdotjs)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 [![Rapier Physics](https://img.shields.io/badge/Physics-Rapier%20WASM-f97316?style=flat)](https://rapier.rs/)
 [![Web Audio API](https://img.shields.io/badge/Audio-100%25%20Synthesized-8b5cf6?style=flat)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)
 
-### 🚀 [Abrir Simulación en Vivo / Launch Live Demo](https://zoroastromx2.github.io/neptune/)
+### 🚀 [Abrir Simulación en Vivo / Launch Live Demo](https://zoroastromx2.github.io/Neptuno/)
 
 **[🇪🇸 Español](#español)** · **[🇬🇧 English](#english)**
 
@@ -44,7 +44,7 @@ La experiencia integra un entorno de gravedad cero en **Rapier (`@react-three/ra
   * Cuatro arcos resonantes acimutales (**Fraternité, Égalité, Liberté y Courage**) con envoltura angular continua sin costuras en $\pm\pi$.
   * Dispersión frontal de Mie (**Henyey-Greenstein**, $g = 0.80$) para polvo silicato a contraluz y sombra oblata analítica proyectada por Neptuno.
 * **Tritón (Órbita Retrógrada):**
-  * Inclinación retrógrada real (`156.885°`), casquete polar rosado de hielo de nitrógeno, terreno celular tipo *cantaloupe* procedural, sombra de tránsito sobre Neptuno y luz rebotada (*Neptune-shine*).
+  * Inclinación retrógrada real (`156.885°`), casquete polar rosado de hielo de nitrógeno, terreno celular tipo *cantaloupe* procedural, sombra de tránsito sobre Neptuno y luz rebotada (*Neptuno-shine*).
 * **Físicas Orbitales en Rapier (`gravity = [0, 0, 0]`):**
   * **180 bloques de hielo instanciados (`InstancedRigidBodies`)** sembrados en los 4 arcos del Anillo Adams con velocidad kepleriana exacta $v = \sqrt{\mu / r}$ bajo gravedad central newtoniana aplicada en `useBeforePhysicsStep`.
   * **Sonda de Reconocimiento 6-DOF pilotable:** Impulsores RCS completos, atracción gravitacional de Neptuno y colisiones físicas reales contra los fragmentos de hielo.
