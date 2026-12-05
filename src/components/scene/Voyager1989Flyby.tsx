@@ -41,7 +41,7 @@ const FORWARD = new Vector3(0, 0, 1);
 const PROBE_AUDIO_MIN_RADIUS = NEPTUNE_RADIUS_WORLD * 1.03;
 const PROBE_AUDIO_RADIUS_SPAN = NEPTUNE_RADIUS_WORLD * 1.8;
 const VOYAGER_MODEL_URL = assetPath("/models/voyager_2.glb");
-const VOYAGER_MODEL_TARGET_LENGTH = 12;
+const VOYAGER_MODEL_TARGET_LENGTH = 4.5;
 
 // Modelo: "Crusader 5 probe No.2" por qa (Sketchfab), CC-BY-4.0.
 function VoyagerGLBModel() {
@@ -248,7 +248,7 @@ export function Voyager1989Flyby() {
       const distance = camera.position.distanceTo(
         scratch.shipPosition,
       );
-      const targetScale = MathUtils.clamp(distance / 20, 0.4, 1.3);
+      const targetScale = MathUtils.clamp(distance / 26, 0.35, 1.15);
       const currentScale = shipGroupRef.current.scale.x;
       const blend = 1 - Math.exp(-delta * 8);
       shipGroupRef.current.scale.setScalar(
@@ -382,7 +382,7 @@ export function Voyager1989Flyby() {
         </Suspense>
         <object3D
           ref={instrumentMountRef}
-          position={[0, 0.18, 4.6]}
+          position={[0, 0.18, 1.9]}
         />
       </group>
     </group>
