@@ -437,6 +437,36 @@ export class NeptuneAudioEngine {
     };
   }
 
+  /**
+   * Chirp de adquisición del Star Tracker de Voyager 2.
+   */
+  public playStarLockCue(isPrimary: boolean): void {
+    if (!this.ctx || !this.compressor || !this.enabled) return;
+    const ctx = this.ctx;
+    const compressor = this.compressor;
+    const frequencies = isPrimary ? [1560, 2080] : [1240, 1650];
+    const now = ctx.currentTime;
+
+    for (let index = 0; index < frequencies.length; index += 1) {
+      const when = now + index * 0.038;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(frequencies[index], when);
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(0.055, when + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.018);
+      osc.connect(gain);
+      gain.connect(compressor);
+      osc.start(when);
+      osc.stop(when + 0.02);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
+    }
+  }
+
   public playTimeWarpCue(
     rateSecPerSec: number,
     isPaused: boolean,

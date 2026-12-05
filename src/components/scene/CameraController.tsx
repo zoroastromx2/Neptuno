@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import {
+  Matrix4,
   MathUtils,
   Quaternion,
   Vector3,
@@ -52,10 +53,14 @@ export function CameraController() {
   const selectedMoonId = useSimStore(
     (state) => state.selectedMoonId,
   );
+  const starLookTargetDir = useSimStore(
+    (state) => state.starLookTargetDir,
+  );
   const camera = useThree(
     (state) => state.camera,
   ) as PerspectiveCamera;
   const clock = useThree((state) => state.clock);
+  const canvas = useThree((state) => state.gl.domElement);
   const {
     tritonPosition,
     probeBodyRef,
@@ -72,6 +77,7 @@ export function CameraController() {
   const moonFocusIdRef = useRef<string | null>(null);
   const moonFocusTransitionRef = useRef(0);
   const moonFocusHomeRef = useRef(false);
+  const [starLookActive, setStarLookActive] = useState(false);
 
   const scratch = useMemo(
     () => ({
@@ -91,9 +97,46 @@ export function CameraController() {
       moonDelta: new Vector3(),
       moonOffset: new Vector3(),
       moonDesired: new Vector3(),
+      starLookDir: new Vector3(),
+      starLookPoint: new Vector3(),
+      starLookMatrix: new Matrix4(),
+      starLookQuaternion: new Quaternion(),
     }),
     [],
   );
+
+  useEffect(() => {
+    if (!starLookTargetDir || cameraMode !== "ORBIT") {
+      return;
+    }
+    scratch.starLookDir
+      .set(
+        starLookTargetDir[0],
+        starLookTargetDir[1],
+        starLookTargetDir[2],
+      )
+      .normalize();
+    setStarLookActive(true);
+  }, [cameraMode, scratch, starLookTargetDir]);
+
+  useEffect(() => {
+    if (!starLookActive) {
+      return;
+    }
+    const cancel = () => {
+      setStarLookActive(false);
+      useSimStore.getState().clearStarLookTarget();
+    };
+    canvas.addEventListener("pointerdown", cancel);
+    return () => canvas.removeEventListener("pointerdown", cancel);
+  }, [canvas, starLookActive]);
+
+  useEffect(() => {
+    if (cameraMode !== "ORBIT" && starLookActive) {
+      setStarLookActive(false);
+      useSimStore.getState().clearStarLookTarget();
+    }
+  }, [cameraMode, starLookActive]);
 
   useEffect(() => {
     if (previousModeRef.current !== cameraMode) {
@@ -160,6 +203,32 @@ export function CameraController() {
     const smoothedDelta = 1 - Math.exp(-delta * 4.2);
 
     if (cameraMode === "ORBIT") {
+      if (starLookActive) {
+        scratch.starLookPoint
+          .copy(camera.position)
+          .add(scratch.starLookDir);
+        scratch.starLookMatrix.lookAt(
+          camera.position,
+          scratch.starLookPoint,
+          UP,
+        );
+        scratch.starLookQuaternion.setFromRotationMatrix(
+          scratch.starLookMatrix,
+        );
+        camera.quaternion.slerp(
+          scratch.starLookQuaternion,
+          1 - Math.exp(-delta * 5.5),
+        );
+        if (
+          useSimStore.getState().starLookTargetDir !== null &&
+          camera.quaternion.angleTo(scratch.starLookQuaternion) <
+            0.004
+        ) {
+          useSimStore.getState().clearStarLookTarget();
+        }
+        return;
+      }
+
       const controls = controlsRef.current;
 
       if (selectedMoonId && selectedMoonId !== "triton") {
@@ -389,8 +458,10 @@ export function CameraController() {
       ref={controlsRef}
       makeDefault
       enabled={
-        cameraMode === "ORBIT" ||
-        (cameraMode === "VOYAGER_1989" && !voyagerOpticalView)
+        !starLookActive &&
+        (cameraMode === "ORBIT" ||
+          (cameraMode === "VOYAGER_1989" &&
+            !voyagerOpticalView))
       }
       enableDamping
       dampingFactor={0.055}

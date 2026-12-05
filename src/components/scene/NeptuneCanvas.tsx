@@ -18,6 +18,7 @@ import { NeptuneMoonSystem } from "./NeptuneMoonSystem";
 import { NeptuneRings } from "./NeptuneRings";
 import { Triton } from "./Triton";
 import { SunAndStars } from "./SunAndStars";
+import { CelestialNavOverlay } from "./CelestialNavOverlay";
 import { CameraController } from "./CameraController";
 import { Voyager1989Flyby } from "./Voyager1989Flyby";
 import { WebGPUPostProcessing } from "./WebGPUPostProcessing";
@@ -92,6 +93,7 @@ export function NeptuneCanvas() {
         color="#e8f3ff"
       />
       <SunAndStars />
+      <CelestialNavOverlay />
       <RenderDiagnosticsProbe />
       <SimulationClockDriver />
 

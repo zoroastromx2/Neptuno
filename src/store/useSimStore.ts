@@ -1,4 +1,9 @@
 import { create } from "zustand";
+import { Vector3 } from "three";
+import {
+  BRIGHT_STARS_BY_ID,
+  equatorialToEclipticDir,
+} from "@/data/brightStarsCatalog";
 import {
   VOYAGER_BASE_SPEED,
   VOYAGER_MILESTONES,
@@ -7,6 +12,8 @@ import {
   SIM_RATE_PRESETS,
   setSimClockEpoch,
 } from "@/math/simClock";
+
+const lookAtScratch = new Vector3();
 
 export type CameraMode =
   | "ORBIT"
@@ -79,6 +86,10 @@ interface SimState {
   diagnosticsOpen: boolean;
   photoMode: boolean;
   photoCaptureRequest: number;
+  showConstellations: boolean;
+  showGuideStars: boolean;
+  selectedGuideStarId: string | null;
+  starLookTargetDir: [number, number, number] | null;
   diagnostics: DiagnosticsSnapshot;
   setCameraMode: (mode: CameraMode) => void;
   setColorPalette: (palette: ColorPalette) => void;
@@ -111,6 +122,11 @@ interface SimState {
   toggleDiagnostics: () => void;
   togglePhotoMode: () => void;
   requestPhotoCapture: () => void;
+  toggleConstellations: () => void;
+  toggleGuideStars: () => void;
+  setSelectedGuideStar: (id: string | null) => void;
+  lookAtGuideStar: (starId: string) => void;
+  clearStarLookTarget: () => void;
   updateRenderDiagnostics: (
     partial: Pick<
       DiagnosticsSnapshot,
@@ -166,6 +182,10 @@ export const useSimStore = create<SimState>((set) => ({
   diagnosticsOpen: false,
   photoMode: false,
   photoCaptureRequest: 0,
+  showConstellations: false,
+  showGuideStars: false,
+  selectedGuideStarId: null,
+  starLookTargetDir: null,
   diagnostics: {
     backend: "Initializing",
     fps: 0,
@@ -351,6 +371,36 @@ export const useSimStore = create<SimState>((set) => ({
     set((state) => ({
       photoCaptureRequest: state.photoCaptureRequest + 1,
     })),
+  toggleConstellations: () =>
+    set((state) => ({
+      showConstellations: !state.showConstellations,
+    })),
+  toggleGuideStars: () =>
+    set((state) => ({
+      showGuideStars: !state.showGuideStars,
+    })),
+  setSelectedGuideStar: (selectedGuideStarId) =>
+    set({ selectedGuideStarId }),
+  lookAtGuideStar: (starId) => {
+    const star = BRIGHT_STARS_BY_ID.get(starId);
+    if (!star) {
+      return;
+    }
+    equatorialToEclipticDir(
+      star.raHours,
+      star.decDeg,
+      lookAtScratch,
+    );
+    set({
+      selectedGuideStarId: starId,
+      starLookTargetDir: [
+        lookAtScratch.x,
+        lookAtScratch.y,
+        lookAtScratch.z,
+      ],
+    });
+  },
+  clearStarLookTarget: () => set({ starLookTargetDir: null }),
   updateRenderDiagnostics: (partial) =>
     set((state) => ({
       diagnostics: { ...state.diagnostics, ...partial },

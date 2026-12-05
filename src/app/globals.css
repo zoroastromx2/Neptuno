@@ -2872,3 +2872,299 @@ button {
   outline: 1px solid var(--cyan);
   outline-offset: 2px;
 }
+
+.celestial-toggle-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.celestial-toggle {
+  flex: 1;
+  padding: 5px 6px;
+  border: 1px solid rgba(132, 205, 235, 0.14);
+  border-radius: 1px;
+  background: rgba(105, 182, 214, 0.035);
+  color: rgba(157, 199, 214, 0.7);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 5.8px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.celestial-toggle:hover {
+  border-color: rgba(129, 224, 255, 0.34);
+  color: var(--ice);
+}
+
+.celestial-toggle.is-active {
+  border-color: rgba(99, 245, 198, 0.34);
+  background: rgba(37, 162, 128, 0.12);
+  color: #8bffdc;
+}
+
+.celestial-toggle:focus-visible,
+.celestial-nav-head:focus-visible,
+.celestial-look-button:focus-visible,
+.celestial-guide-label:focus-visible {
+  outline: 1px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.celestial-nav-panel {
+  position: absolute;
+  top: 76px;
+  right: 394px;
+  z-index: 7;
+  width: 352px;
+  padding: 10px 11px 11px;
+  pointer-events: auto;
+  font-family: var(--font-mono);
+}
+
+.celestial-nav-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid rgba(135, 203, 234, 0.11);
+  background: transparent;
+  color: var(--muted-strong);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  letter-spacing: 0.08em;
+  text-align: left;
+}
+
+.celestial-nav-head-meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  color: var(--cyan);
+  font-size: 5.8px;
+  white-space: nowrap;
+}
+
+.celestial-nav-head-meta .signal-dot {
+  width: 4px;
+  height: 4px;
+}
+
+.celestial-nav-chevron {
+  display: grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  border: 1px solid rgba(129, 224, 255, 0.24);
+  color: var(--cyan);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.celestial-nav-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.celestial-star-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(135, 203, 234, 0.075);
+}
+
+.celestial-star-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.celestial-star-row.is-active {
+  box-shadow: inset 2px 0 0 rgba(108, 227, 255, 0.55);
+  padding-left: 7px;
+}
+
+.celestial-star-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(142, 190, 210, 0.65);
+  font-size: 5.8px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.celestial-star-line.is-data {
+  color: rgba(157, 199, 214, 0.68);
+}
+
+.celestial-role {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  border: 1px solid rgba(132, 201, 231, 0.2);
+  border-radius: 1px;
+  font-size: 5.2px;
+  letter-spacing: 0.06em;
+}
+
+.celestial-role.is-primary {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(179, 126, 34, 0.12);
+  color: #ffd28b;
+}
+
+.celestial-role.is-secondary {
+  border-color: rgba(56, 189, 248, 0.38);
+  background: rgba(56, 189, 248, 0.1);
+  color: #9ceeff;
+}
+
+.celestial-role.is-backup {
+  border-color: rgba(167, 139, 250, 0.34);
+  background: rgba(124, 91, 220, 0.11);
+  color: #d6c6ff;
+}
+
+.celestial-star-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--ice);
+  font-size: 7.5px;
+  letter-spacing: 0.02em;
+}
+
+.celestial-star-name span {
+  color: rgba(128, 170, 189, 0.6);
+  font-size: 5.3px;
+}
+
+.celestial-status {
+  margin-left: auto;
+  padding: 2px 4px;
+  border: 1px solid rgba(132, 201, 231, 0.18);
+  border-radius: 1px;
+  font-size: 5.2px;
+  letter-spacing: 0.05em;
+}
+
+.celestial-status.is-locked {
+  border-color: rgba(99, 245, 198, 0.36);
+  background: rgba(37, 162, 128, 0.12);
+  color: #8bffdc;
+}
+
+.celestial-status.is-occulted {
+  border-color: rgba(251, 113, 133, 0.4);
+  background: rgba(190, 24, 93, 0.13);
+  color: #ffb3c1;
+}
+
+.celestial-look-button {
+  margin-left: auto;
+  padding: 4px 6px;
+  border: 1px solid rgba(129, 224, 255, 0.25);
+  border-radius: 1px;
+  background: rgba(76, 176, 215, 0.07);
+  color: var(--aqua);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 5.6px;
+  letter-spacing: 0.05em;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.celestial-look-button:hover {
+  border-color: rgba(129, 224, 255, 0.48);
+  background: rgba(76, 176, 215, 0.16);
+}
+
+.celestial-nav-note {
+  margin: 2px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid rgba(135, 203, 234, 0.08);
+  color: rgba(227, 196, 123, 0.72);
+  font-size: 5.3px;
+  letter-spacing: 0.055em;
+  line-height: 1.4;
+}
+
+.celestial-constellation-label {
+  display: block;
+  transform: translateY(8px);
+  color: rgba(117, 210, 245, 0.62);
+  font-family: var(--font-mono);
+  font-size: 6px;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 8px rgba(30, 120, 160, 0.4);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.celestial-guide-label {
+  display: block;
+  padding: 3px 6px;
+  border: 1px solid;
+  border-radius: 1px;
+  background: rgba(3, 12, 20, 0.72);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 5.8px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: translateY(-34px);
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition:
+    background 150ms ease,
+    opacity 150ms ease;
+}
+
+.celestial-guide-label:hover {
+  background: rgba(17, 47, 62, 0.9);
+}
+
+.celestial-guide-label.is-optical {
+  padding: 2px 4px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-size: 5.4px;
+  opacity: 0.62;
+  transform: translateY(-26px);
+}
+
+@media (max-width: 1180px) {
+  .celestial-nav-panel {
+    right: 362px;
+    width: 328px;
+  }
+}
+
+@media (max-width: 820px) {
+  .celestial-nav-panel {
+    top: 84px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: 32vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

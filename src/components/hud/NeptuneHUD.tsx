@@ -22,6 +22,7 @@ import {
   type SkyExposureMode,
 } from "@/store/useSimStore";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
+import { CelestialNavPanel } from "./CelestialNavPanel";
 import { MoonCatalogPanel } from "./MoonCatalogPanel";
 import { TimeControlBar } from "./TimeControlBar";
 
@@ -93,6 +94,16 @@ const CONTROL_LEGEND = [
 ];
 
 const SUN_DISTANCE = "30,07 UA";
+
+function isTextInput(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.tagName === "INPUT" ||
+      target.tagName === "TEXTAREA" ||
+      target.tagName === "SELECT" ||
+      target.isContentEditable)
+  );
+}
 
 function formatInteger(value: number): string {
   const rounded = Math.round(Number.isFinite(value) ? value : 0);
@@ -203,6 +214,12 @@ export function NeptuneHUD() {
   const masterVolume = useSimStore((state) => state.masterVolume);
   const telemetry = useSimStore((state) => state.probeTelemetry);
   const showMoonOrbits = useSimStore((state) => state.showMoonOrbits);
+  const showConstellations = useSimStore(
+    (state) => state.showConstellations,
+  );
+  const showGuideStars = useSimStore(
+    (state) => state.showGuideStars,
+  );
   const setCameraMode = useSimStore((state) => state.setCameraMode);
   const setColorPalette = useSimStore((state) => state.setColorPalette);
   const setSkyExposureMode = useSimStore(
@@ -212,6 +229,12 @@ export function NeptuneHUD() {
   const setMasterVolume = useSimStore((state) => state.setMasterVolume);
   const toggleMoonOrbits = useSimStore(
     (state) => state.toggleMoonOrbits,
+  );
+  const toggleConstellations = useSimStore(
+    (state) => state.toggleConstellations,
+  );
+  const toggleGuideStars = useSimStore(
+    (state) => state.toggleGuideStars,
   );
   const [consoleOpen, setConsoleOpen] = useState(true);
 
@@ -232,6 +255,41 @@ export function NeptuneHUD() {
     return () => {
       neptuneAudio.dispose();
     };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.code !== "KeyC" ||
+        event.repeat ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isTextInput(event.target)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      const state = useSimStore.getState();
+      const turningOn =
+        !state.showConstellations && !state.showGuideStars;
+      if (state.showConstellations) {
+        state.toggleConstellations();
+      }
+      if (state.showGuideStars) {
+        state.toggleGuideStars();
+      }
+      if (turningOn) {
+        state.toggleConstellations();
+        state.toggleGuideStars();
+        neptuneAudio.playStarLockCue(true);
+      } else {
+        neptuneAudio.playUiClick("toggle");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () =>
+      window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const playClick = (type: UiClickType) => {
@@ -262,6 +320,23 @@ export function NeptuneHUD() {
   ) => {
     playClick("toggle");
     setSkyExposureMode(mode);
+    event.currentTarget.blur();
+  };
+
+  const handleConstellationsToggle = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    playClick("toggle");
+    toggleConstellations();
+    event.currentTarget.blur();
+  };
+
+  const handleGuideStarsToggle = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const next = !showGuideStars;
+    toggleGuideStars();
+    if (next) {
+      neptuneAudio.playStarLockCue(true);
+    } else {
+      playClick("toggle");
+    }
     event.currentTarget.blur();
   };
 
@@ -427,6 +502,30 @@ export function NeptuneHUD() {
               </button>
             ))}
           </div>
+          <div className="celestial-toggle-row">
+            <button
+              type="button"
+              className={`celestial-toggle ${
+                showConstellations ? "is-active" : ""
+              }`}
+              aria-pressed={showConstellations}
+              onClick={handleConstellationsToggle}
+              title="Constelaciones · C"
+            >
+              Constelaciones
+            </button>
+            <button
+              type="button"
+              className={`celestial-toggle ${
+                showGuideStars ? "is-active" : ""
+              }`}
+              aria-pressed={showGuideStars}
+              onClick={handleGuideStarsToggle}
+              title="Star Tracker · C"
+            >
+              Star Tracker
+            </button>
+          </div>
         </div>
 
         <div className="panel-section audio-section">
@@ -590,6 +689,7 @@ export function NeptuneHUD() {
 
       <DiagnosticsPanel />
       <MoonCatalogPanel />
+      {showGuideStars ? <CelestialNavPanel /> : null}
       {cameraMode !== "VOYAGER_1989" ? <TimeControlBar /> : null}
     </div>
   );
