@@ -14,6 +14,15 @@ import {
 } from "@/math/simClock";
 
 const lookAtScratch = new Vector3();
+const GRID_MODE_CYCLE: Record<
+  CelestialGridMode,
+  CelestialGridMode
+> = {
+  OFF: "ECLIPTIC",
+  ECLIPTIC: "GALACTIC",
+  GALACTIC: "BOTH",
+  BOTH: "OFF",
+};
 
 export type CameraMode =
   | "ORBIT"
@@ -26,6 +35,11 @@ export type SkyExposureMode =
   | "AUTO"
   | "REALISTIC_DARK"
   | "DEEP_FIELD";
+export type CelestialGridMode =
+  | "OFF"
+  | "ECLIPTIC"
+  | "GALACTIC"
+  | "BOTH";
 export type VoyagerLensMode = "WAC" | "NAC";
 export type RenderBackendType =
   | "WebGPU"
@@ -90,6 +104,7 @@ interface SimState {
   showGuideStars: boolean;
   showZodiacalLight: boolean;
   showAnamorphicFlare: boolean;
+  celestialGridMode: CelestialGridMode;
   selectedGuideStarId: string | null;
   starLookTargetDir: [number, number, number] | null;
   diagnostics: DiagnosticsSnapshot;
@@ -128,6 +143,8 @@ interface SimState {
   toggleGuideStars: () => void;
   toggleZodiacalLight: () => void;
   toggleAnamorphicFlare: () => void;
+  setCelestialGridMode: (mode: CelestialGridMode) => void;
+  cycleCelestialGridMode: () => void;
   setSelectedGuideStar: (id: string | null) => void;
   lookAtGuideStar: (starId: string) => void;
   clearStarLookTarget: () => void;
@@ -190,6 +207,7 @@ export const useSimStore = create<SimState>((set) => ({
   showGuideStars: false,
   showZodiacalLight: true,
   showAnamorphicFlare: true,
+  celestialGridMode: "OFF",
   selectedGuideStarId: null,
   starLookTargetDir: null,
   diagnostics: {
@@ -392,6 +410,13 @@ export const useSimStore = create<SimState>((set) => ({
   toggleAnamorphicFlare: () =>
     set((state) => ({
       showAnamorphicFlare: !state.showAnamorphicFlare,
+    })),
+  setCelestialGridMode: (celestialGridMode) =>
+    set({ celestialGridMode }),
+  cycleCelestialGridMode: () =>
+    set((state) => ({
+      celestialGridMode:
+        GRID_MODE_CYCLE[state.celestialGridMode],
     })),
   setSelectedGuideStar: (selectedGuideStarId) =>
     set({ selectedGuideStarId }),

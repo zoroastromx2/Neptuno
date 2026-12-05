@@ -95,23 +95,6 @@ export const BRIGHT_STARS_BY_ID: ReadonlyMap<string, BrightStar> =
 
 export const OBLIQUITY_J2000_RAD = (23.4393 * Math.PI) / 180;
 
-// Galactic basis in the scene's J2000 ecliptic frame (+Y = ecliptic north).
-// galUp: ecliptic lambda 180.0 deg, beta +29.81 deg.
-// galCenter: lambda 266.84 deg, beta -5.54 deg, orthonormalized against galUp.
-export const GALACTIC_UP_XYZ = [
-  -0.867678702, 0.497125407, 0.0,
-] as const;
-export const GALACTIC_CENTER_XYZ = [
-  -0.05520182, -0.09634881, 0.99381571,
-] as const;
-export const GALACTIC_SIDE_XYZ = [
-  0.49405104, 0.86231273, 0.11104203,
-] as const;
-
-export const GALACTIC_UP = new Vector3(...GALACTIC_UP_XYZ);
-export const GALACTIC_CENTER = new Vector3(...GALACTIC_CENTER_XYZ);
-export const GALACTIC_SIDE = new Vector3(...GALACTIC_SIDE_XYZ);
-
 export function equatorialToEclipticDir(
   raHours: number,
   decDeg: number,

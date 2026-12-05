@@ -2883,6 +2883,48 @@ button {
   margin-top: 4px;
 }
 
+.celestial-grid-pill {
+  margin-top: 5px;
+}
+
+.celestial-grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin-top: 5px;
+  color: rgba(157, 199, 214, 0.66);
+  font-family: var(--font-mono);
+  font-size: 5.3px;
+  letter-spacing: 0.045em;
+  line-height: 1.35;
+}
+
+.celestial-grid-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.celestial-grid-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  font-style: normal;
+}
+
+.celestial-grid-dot.is-ecliptic {
+  background: #69e6f7;
+  box-shadow: 0 0 6px rgba(77, 220, 244, 0.58);
+}
+
+.celestial-grid-dot.is-galactic {
+  background: #e5b35d;
+  box-shadow: 0 0 6px rgba(229, 179, 93, 0.48);
+}
+
 .celestial-toggle {
   flex: 1;
   padding: 5px 6px;
@@ -3117,6 +3159,28 @@ button {
   text-shadow: 0 0 8px rgba(30, 120, 160, 0.4);
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.celestial-grid-label {
+  display: block;
+  transform: translateY(-8px);
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.celestial-grid-label.is-ecliptic {
+  color: rgba(113, 225, 242, 0.8);
+  text-shadow: 0 0 7px rgba(34, 146, 172, 0.42);
+}
+
+.celestial-grid-label.is-galactic {
+  color: rgba(237, 188, 102, 0.78);
+  text-shadow: 0 0 7px rgba(150, 98, 26, 0.38);
 }
 
 .celestial-guide-label {

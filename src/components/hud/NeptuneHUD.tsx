@@ -18,6 +18,7 @@ import {
 import {
   useSimStore,
   type CameraMode,
+  type CelestialGridMode,
   type ColorPalette,
   type SkyExposureMode,
 } from "@/store/useSimStore";
@@ -82,6 +83,16 @@ const SKY_EXPOSURE_OPTIONS: Array<{
   { id: "AUTO", label: "Auto" },
   { id: "REALISTIC_DARK", label: "Realista" },
   { id: "DEEP_FIELD", label: "Cielo profundo" },
+];
+
+const CELESTIAL_GRID_OPTIONS: Array<{
+  id: CelestialGridMode;
+  label: string;
+}> = [
+  { id: "OFF", label: "Off" },
+  { id: "ECLIPTIC", label: "Eclíptica" },
+  { id: "GALACTIC", label: "Galáctica" },
+  { id: "BOTH", label: "Ambas" },
 ];
 
 const CONTROL_LEGEND = [
@@ -226,6 +237,9 @@ export function NeptuneHUD() {
   const showAnamorphicFlare = useSimStore(
     (state) => state.showAnamorphicFlare,
   );
+  const celestialGridMode = useSimStore(
+    (state) => state.celestialGridMode,
+  );
   const setCameraMode = useSimStore((state) => state.setCameraMode);
   const setColorPalette = useSimStore((state) => state.setColorPalette);
   const setSkyExposureMode = useSimStore(
@@ -247,6 +261,9 @@ export function NeptuneHUD() {
   );
   const toggleAnamorphicFlare = useSimStore(
     (state) => state.toggleAnamorphicFlare,
+  );
+  const setCelestialGridMode = useSimStore(
+    (state) => state.setCelestialGridMode,
   );
   const [consoleOpen, setConsoleOpen] = useState(true);
 
@@ -298,6 +315,27 @@ export function NeptuneHUD() {
       } else {
         neptuneAudio.playUiClick("toggle");
       }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () =>
+      window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.code !== "KeyG" ||
+        event.repeat ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isTextInput(event.target)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      useSimStore.getState().cycleCelestialGridMode();
+      neptuneAudio.playUiClick("toggle");
     };
     window.addEventListener("keydown", handleKeyDown);
     return () =>
@@ -368,6 +406,15 @@ export function NeptuneHUD() {
     event.currentTarget.blur();
   };
 
+  const handleGridMode = (
+    mode: CelestialGridMode,
+    event: ReactMouseEvent<HTMLButtonElement>,
+  ) => {
+    playClick("toggle");
+    setCelestialGridMode(mode);
+    event.currentTarget.blur();
+  };
+
   const handleAudioToggle = (
     event: ReactMouseEvent<HTMLButtonElement>,
   ) => {
@@ -398,6 +445,12 @@ export function NeptuneHUD() {
   };
 
   const isPiloting = cameraMode === "PILOT_PROBE";
+  const gridEclipticActive =
+    celestialGridMode === "ECLIPTIC" ||
+    celestialGridMode === "BOTH";
+  const gridGalacticActive =
+    celestialGridMode === "GALACTIC" ||
+    celestialGridMode === "BOTH";
 
   return (
     <div
@@ -578,6 +631,49 @@ export function NeptuneHUD() {
               Flare Anamórfico
             </button>
           </div>
+          <div
+            className="sky-mode-pill celestial-grid-pill"
+            role="group"
+            aria-label="Cuadrícula celeste"
+          >
+            <span className="sky-mode-pill-label">
+              CUADRÍCULA
+            </span>
+            {CELESTIAL_GRID_OPTIONS.map((option) => (
+              <button
+                type="button"
+                key={option.id}
+                className={`sky-mode-option ${
+                  celestialGridMode === option.id
+                    ? "is-active"
+                    : ""
+                }`}
+                aria-pressed={celestialGridMode === option.id}
+                onClick={(event) =>
+                  handleGridMode(option.id, event)
+                }
+                title="Cuadrícula celeste · G"
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          {celestialGridMode !== "OFF" ? (
+            <div className="celestial-grid-legend">
+              {gridEclipticActive ? (
+                <span>
+                  <i className="celestial-grid-dot is-ecliptic" />
+                  Eclíptica J2000 (Δλ 30°)
+                </span>
+              ) : null}
+              {gridGalacticActive ? (
+                <span>
+                  <i className="celestial-grid-dot is-galactic" />
+                  Galáctica 60.2° (Δl 30°)
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div className="panel-section audio-section">

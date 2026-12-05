@@ -11,9 +11,11 @@ import {
   DynamicDrawUsage,
   Float32BufferAttribute,
   Group,
+  type Mesh,
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
+  SphereGeometry,
   Vector3,
 } from "three";
 import { LineBasicNodeMaterial } from "three/webgpu";
@@ -35,11 +37,17 @@ import {
   NEPTUNE_RADIUS_WORLD,
   SUN_POSITION,
 } from "@/math/neptuneConstants";
+import {
+  eclipticLonLatToDir,
+  galacticLonLatToDir,
+} from "@/math/celestialBasis";
 import { getVoyagerPosition } from "@/data/voyager1989Mission";
+import { createCelestialGridMaterial } from "@/shaders/tsl/createCelestialGridMaterial";
 import { createStarReticleMaterial } from "@/shaders/tsl/createStarReticleMaterial";
 import { useSimStore } from "@/store/useSimStore";
 
 const SHELL_RATIO = 0.77;
+const GRID_SHELL_RATIO = 0.76;
 const SIGHTLINE_LENGTH = 45;
 const SIGHTLINE_SEGMENTS = 24;
 const RAD2DEG = 180 / Math.PI;
@@ -65,6 +73,17 @@ interface ConstellationLabel {
   position: Vector3;
 }
 
+interface GridLabel {
+  id: string;
+  label: string;
+  position: Vector3;
+}
+
+interface GridLabels {
+  ecliptic: GridLabel[];
+  galactic: GridLabel[];
+}
+
 export function CelestialNavOverlay() {
   const camera = useThree(
     (state) => state.camera,
@@ -80,12 +99,20 @@ export function CelestialNavOverlay() {
     (state) => state.voyagerOpticalView,
   );
   const photoMode = useSimStore((state) => state.photoMode);
+  const celestialGridMode = useSimStore(
+    (state) => state.celestialGridMode,
+  );
 
   const navGroupRef = useRef<Group>(null);
   const constellationGroupRef = useRef<Group>(null);
   const reticleGroupRef = useRef<Group>(null);
   const sightlineGroupRef = useRef<Group>(null);
+  const gridMeshRef = useRef<Mesh>(null);
   const telemetryClockRef = useRef(0);
+  const gridEclipticOpacityRef = useRef(0);
+  const gridGalacticOpacityRef = useRef(0);
+
+  const gridShellRadius = camera.far * GRID_SHELL_RATIO;
 
   const lineBundle = useMemo(() => {
     const uConstellationOpacity = uniform(0);
@@ -219,6 +246,58 @@ export function CelestialNavOverlay() {
     };
   }, []);
 
+  const gridBundle = useMemo(() => {
+    const geometry = new SphereGeometry(
+      gridShellRadius,
+      64,
+      32,
+    );
+    const materialBundle = createCelestialGridMaterial();
+    return { geometry, materialBundle };
+  }, [gridShellRadius]);
+
+  const gridLabels = useMemo<GridLabels>(() => {
+    const ecliptic: GridLabel[] = [];
+    const galactic: GridLabel[] = [];
+    const scratch = new Vector3();
+
+    for (let lon = 0; lon < 360; lon += 30) {
+      eclipticLonLatToDir(lon, 0, scratch);
+      ecliptic.push({
+        id: `ecliptic-${lon}`,
+        label: lon === 0 ? "0° ♈" : `${lon}°`,
+        position: scratch
+          .clone()
+          .multiplyScalar(gridShellRadius),
+      });
+    }
+    eclipticLonLatToDir(0, 90, scratch);
+    ecliptic.push({
+      id: "ecliptic-pole",
+      label: "PNE +90°",
+      position: scratch.clone().multiplyScalar(gridShellRadius),
+    });
+
+    for (let l = 0; l < 360; l += 30) {
+      galacticLonLatToDir(l, 0, scratch);
+      galactic.push({
+        id: `galactic-${l}`,
+        label: l === 0 ? "l=0° CG" : `l=${l}°`,
+        position: scratch
+          .clone()
+          .multiplyScalar(gridShellRadius),
+      });
+    }
+    galacticLonLatToDir(0, 90, scratch);
+    galactic.push({
+      id: "galactic-pole",
+      label: "PNG +90°",
+      position: scratch.clone().multiplyScalar(gridShellRadius),
+    });
+
+    return { ecliptic, galactic };
+  }, [gridShellRadius]);
+
   const scratch = useMemo(
     () => ({
       origin: new Vector3(),
@@ -242,11 +321,14 @@ export function CelestialNavOverlay() {
       for (const reticle of reticles) {
         reticle.materialBundle.material.dispose();
       }
+      gridBundle.geometry.dispose();
+      gridBundle.materialBundle.material.dispose();
       sightline.geometry.dispose();
       sightline.material.dispose();
     };
   }, [
     constellationBundle,
+    gridBundle,
     lineBundle,
     reticleGeometry,
     reticles,
@@ -258,6 +340,35 @@ export function CelestialNavOverlay() {
     const navGroup = navGroupRef.current;
     if (navGroup) {
       navGroup.position.copy(camera.position);
+    }
+
+    const eclipticTarget =
+      !store.photoMode &&
+      (store.celestialGridMode === "ECLIPTIC" ||
+        store.celestialGridMode === "BOTH")
+        ? 1
+        : 0;
+    const galacticTarget =
+      !store.photoMode &&
+      (store.celestialGridMode === "GALACTIC" ||
+        store.celestialGridMode === "BOTH")
+        ? 1
+        : 0;
+    const gridDamping = 1 - Math.exp(-delta * 5.5);
+    gridEclipticOpacityRef.current +=
+      (eclipticTarget - gridEclipticOpacityRef.current) *
+      gridDamping;
+    gridGalacticOpacityRef.current +=
+      (galacticTarget - gridGalacticOpacityRef.current) *
+      gridDamping;
+    gridBundle.materialBundle.uniforms.uEclipticOpacity.value =
+      gridEclipticOpacityRef.current;
+    gridBundle.materialBundle.uniforms.uGalacticOpacity.value =
+      gridGalacticOpacityRef.current;
+    if (gridMeshRef.current) {
+      gridMeshRef.current.visible =
+        gridEclipticOpacityRef.current > 0.004 ||
+        gridGalacticOpacityRef.current > 0.004;
     }
 
     const constellationTarget =
@@ -445,9 +556,55 @@ export function CelestialNavOverlay() {
     neptuneAudio.playStarLockCue(def.role === "PRIMARY");
   };
 
+  const showGridLabels = !voyagerOpticalView && !photoMode;
+  const eclipticGridActive =
+    celestialGridMode === "ECLIPTIC" ||
+    celestialGridMode === "BOTH";
+  const galacticGridActive =
+    celestialGridMode === "GALACTIC" ||
+    celestialGridMode === "BOTH";
+
   return (
     <>
       <group ref={navGroupRef}>
+        <mesh
+          ref={gridMeshRef}
+          geometry={gridBundle.geometry}
+          material={gridBundle.materialBundle.material}
+          visible={false}
+          frustumCulled={false}
+          renderOrder={-1}
+        />
+        {eclipticGridActive && showGridLabels
+          ? gridLabels.ecliptic.map((label) => (
+              <Html
+                key={label.id}
+                position={label.position}
+                center
+                zIndexRange={[3, 0]}
+                style={{ pointerEvents: "none" }}
+              >
+                <span className="celestial-grid-label is-ecliptic">
+                  {label.label}
+                </span>
+              </Html>
+            ))
+          : null}
+        {galacticGridActive && showGridLabels
+          ? gridLabels.galactic.map((label) => (
+              <Html
+                key={label.id}
+                position={label.position}
+                center
+                zIndexRange={[3, 0]}
+                style={{ pointerEvents: "none" }}
+              >
+                <span className="celestial-grid-label is-galactic">
+                  {label.label}
+                </span>
+              </Html>
+            ))
+          : null}
         <group ref={constellationGroupRef}>
           <lineSegments
             geometry={constellationBundle.geometry}

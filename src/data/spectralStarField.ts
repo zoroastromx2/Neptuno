@@ -6,12 +6,14 @@ import {
 } from "three";
 import {
   BRIGHT_STARS,
-  GALACTIC_CENTER,
-  GALACTIC_SIDE,
-  GALACTIC_UP,
   bvToBlackbodyRgb,
   equatorialToEclipticDir,
 } from "./brightStarsCatalog";
+import {
+  GALACTIC_CENTER_VEC3,
+  GALACTIC_EAST_VEC3,
+  GALACTIC_NORTH_POLE_VEC3,
+} from "@/math/celestialBasis";
 
 export const PROCEDURAL_STAR_COUNT = 4_440;
 
@@ -88,10 +90,16 @@ export function createSpectralStarGeometry(): {
       );
       const cosLat = Math.cos(lat);
       direction
-        .copy(GALACTIC_CENTER)
+        .copy(GALACTIC_CENTER_VEC3)
         .multiplyScalar(cosLat * Math.cos(lon))
-        .addScaledVector(GALACTIC_SIDE, cosLat * Math.sin(lon))
-        .addScaledVector(GALACTIC_UP, Math.sin(lat))
+        .addScaledVector(
+          GALACTIC_EAST_VEC3,
+          cosLat * Math.sin(lon),
+        )
+        .addScaledVector(
+          GALACTIC_NORTH_POLE_VEC3,
+          Math.sin(lat),
+        )
         .normalize();
     } else {
       const cosPhi = random() * 2 - 1;

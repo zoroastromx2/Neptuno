@@ -6,7 +6,6 @@ import {
   asin,
   atan,
   clamp,
-  cross,
   dot,
   exp,
   float,
@@ -24,11 +23,12 @@ import {
   uniform,
   vec3,
 } from "three/tsl";
-import {
-  GALACTIC_CENTER_XYZ,
-  GALACTIC_UP_XYZ,
-} from "@/data/brightStarsCatalog";
 import { SUN_DIRECTION } from "@/math/neptuneConstants";
+import {
+  GALACTIC_CENTER_VEC3,
+  GALACTIC_EAST_VEC3,
+  GALACTIC_NORTH_POLE_VEC3,
+} from "@/math/celestialBasis";
 
 const DEG2RAD = Math.PI / 180;
 
@@ -45,17 +45,20 @@ export function createGalacticSkyMaterial() {
   material.transparent = false;
 
   const galUp = vec3(
-    GALACTIC_UP_XYZ[0],
-    GALACTIC_UP_XYZ[1],
-    GALACTIC_UP_XYZ[2],
+    GALACTIC_NORTH_POLE_VEC3.x,
+    GALACTIC_NORTH_POLE_VEC3.y,
+    GALACTIC_NORTH_POLE_VEC3.z,
   );
   const galCenter = vec3(
-    GALACTIC_CENTER_XYZ[0],
-    GALACTIC_CENTER_XYZ[1],
-    GALACTIC_CENTER_XYZ[2],
+    GALACTIC_CENTER_VEC3.x,
+    GALACTIC_CENTER_VEC3.y,
+    GALACTIC_CENTER_VEC3.z,
   );
-  // In our right-handed +Y ecliptic frame this is the true l=90 direction.
-  const galSide = cross(galUp, galCenter).normalize();
+  const galSide = vec3(
+    GALACTIC_EAST_VEC3.x,
+    GALACTIC_EAST_VEC3.y,
+    GALACTIC_EAST_VEC3.z,
+  );
   const lmcLon = 280.5 * DEG2RAD;
   const lmcLat = -32.9 * DEG2RAD;
   const lmcCosLat = Math.cos(lmcLat);
