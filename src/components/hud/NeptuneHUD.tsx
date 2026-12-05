@@ -19,6 +19,7 @@ import {
   useSimStore,
   type CameraMode,
   type ColorPalette,
+  type SkyExposureMode,
 } from "@/store/useSimStore";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { MoonCatalogPanel } from "./MoonCatalogPanel";
@@ -71,6 +72,15 @@ const PALETTE_OPTIONS: Array<{
     label: "Voyager 2 Contraste",
     detail: "Cobalto aumentado",
   },
+];
+
+const SKY_EXPOSURE_OPTIONS: Array<{
+  id: SkyExposureMode;
+  label: string;
+}> = [
+  { id: "AUTO", label: "Auto" },
+  { id: "REALISTIC_DARK", label: "Realista" },
+  { id: "DEEP_FIELD", label: "Cielo profundo" },
 ];
 
 const CONTROL_LEGEND = [
@@ -186,12 +196,18 @@ function AudioSpectrum({ active }: { active: boolean }) {
 export function NeptuneHUD() {
   const cameraMode = useSimStore((state) => state.cameraMode);
   const colorPalette = useSimStore((state) => state.colorPalette);
+  const skyExposureMode = useSimStore(
+    (state) => state.skyExposureMode,
+  );
   const audioEnabled = useSimStore((state) => state.audioEnabled);
   const masterVolume = useSimStore((state) => state.masterVolume);
   const telemetry = useSimStore((state) => state.probeTelemetry);
   const showMoonOrbits = useSimStore((state) => state.showMoonOrbits);
   const setCameraMode = useSimStore((state) => state.setCameraMode);
   const setColorPalette = useSimStore((state) => state.setColorPalette);
+  const setSkyExposureMode = useSimStore(
+    (state) => state.setSkyExposureMode,
+  );
   const setAudioEnabled = useSimStore((state) => state.setAudioEnabled);
   const setMasterVolume = useSimStore((state) => state.setMasterVolume);
   const toggleMoonOrbits = useSimStore(
@@ -237,6 +253,15 @@ export function NeptuneHUD() {
   ) => {
     playClick("toggle");
     setColorPalette(palette);
+    event.currentTarget.blur();
+  };
+
+  const handleSkyExposure = (
+    mode: SkyExposureMode,
+    event: ReactMouseEvent<HTMLButtonElement>,
+  ) => {
+    playClick("toggle");
+    setSkyExposureMode(mode);
     event.currentTarget.blur();
   };
 
@@ -375,10 +400,39 @@ export function NeptuneHUD() {
           </div>
         </div>
 
+        <div className="panel-section">
+          <div className="section-heading">
+            <span>FONDO ESTELAR</span>
+            <span className="section-index">03</span>
+          </div>
+          <div
+            className="sky-mode-pill"
+            role="group"
+            aria-label="Exposición del fondo estelar"
+          >
+            <span className="sky-mode-pill-label">FONDO</span>
+            {SKY_EXPOSURE_OPTIONS.map((option) => (
+              <button
+                type="button"
+                key={option.id}
+                className={`sky-mode-option ${
+                  skyExposureMode === option.id ? "is-active" : ""
+                }`}
+                aria-pressed={skyExposureMode === option.id}
+                onClick={(event) =>
+                  handleSkyExposure(option.id, event)
+                }
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="panel-section audio-section">
           <div className="section-heading">
             <span>AUDIO SINTETIZADO</span>
-            <span className="section-index">03</span>
+            <span className="section-index">04</span>
           </div>
           <div className="audio-head">
             <button
@@ -415,7 +469,7 @@ export function NeptuneHUD() {
         <div className="panel-section">
           <div className="section-heading">
             <span>VISUALIZACIÓN LUNAR</span>
-            <span className="section-index">04</span>
+            <span className="section-index">05</span>
           </div>
           <button
             type="button"

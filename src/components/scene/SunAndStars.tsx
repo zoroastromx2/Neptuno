@@ -1,108 +1,265 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
-  AdditiveBlending,
-  BufferGeometry,
-  Color,
-  Float32BufferAttribute,
+  Group,
+  InstancedMesh,
+  MathUtils,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
 } from "three";
-import { MeshBasicNodeMaterial } from "three/webgpu";
-import { float, uniform, vec3 } from "three/tsl";
-import { SUN_POSITION } from "@/math/neptuneConstants";
+import {
+  DEG2RAD,
+  NEPTUNE_GROUP_QUATERNION,
+  NEPTUNE_POLAR_RADIUS_WORLD,
+  NEPTUNE_RADIUS_WORLD,
+  SUN_DIRECTION,
+  TRITON_RADIUS_WORLD,
+} from "@/math/neptuneConstants";
+import { createGalacticSkyMaterial } from "@/shaders/tsl/createGalacticSkyMaterial";
+import { createSpectralStarMaterial } from "@/shaders/tsl/createSpectralStarMaterial";
+import { createDistantSunMaterial } from "@/shaders/tsl/createDistantSunMaterial";
+import { createSpectralStarGeometry } from "@/data/spectralStarField";
+import { useSceneSystem } from "./SceneContext";
+import { useSimStore } from "@/store/useSimStore";
 
-function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
-function createStarGeometry(): BufferGeometry {
-  const count = 2800;
-  const random = seededRandom(1989);
-  const positions: number[] = [];
-  const colors: number[] = [];
-  const cool = new Color("#8fb8ff");
-  const neutral = new Color("#d7e8ff");
-  const warm = new Color("#ffe2b8");
-
-  for (let index = 0; index < count; index += 1) {
-    const radius = 540 + random() * 900;
-    const theta = random() * Math.PI * 2;
-    const cosPhi = random() * 2 - 1;
-    const sinPhi = Math.sqrt(1 - cosPhi * cosPhi);
-    positions.push(
-      radius * sinPhi * Math.cos(theta),
-      radius * cosPhi,
-      radius * sinPhi * Math.sin(theta),
-    );
-    const tint = random();
-    const color = tint < 0.52 ? cool : tint < 0.9 ? neutral : warm;
-    const intensity = 0.48 + random() * 0.52;
-    colors.push(color.r * intensity, color.g * intensity, color.b * intensity);
-  }
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  return geometry;
-}
+const SKY_SHELL_RATIO = 0.94;
+const STAR_SHELL_RATIO = 0.78;
+const SUN_SHELL_RATIO = 0.72;
+const SUN_GLARE_DIAMETER_DEG = 1.2;
+const NEPTUNE_INV_QUAT = NEPTUNE_GROUP_QUATERNION.clone().invert();
 
 export function SunAndStars() {
-  const starGeometry = useMemo(createStarGeometry, []);
-  const sunMaterial = useMemo(() => {
-    const material = new MeshBasicNodeMaterial();
-    const intensity = uniform(11);
-    material.colorNode = vec3(1.0, 0.8, 0.54).mul(float(intensity));
-    return material;
-  }, []);
-  const haloMaterial = useMemo(() => {
-    const material = new MeshBasicNodeMaterial();
-    material.colorNode = vec3(0.8, 0.44, 0.18).mul(2.1);
-    material.opacityNode = float(0.1);
-    material.transparent = true;
-    material.depthWrite = false;
-    material.blending = AdditiveBlending;
-    return material;
-  }, []);
+  const camera = useThree(
+    (state) => state.camera,
+  ) as PerspectiveCamera;
+  const tritonPosition = useSceneSystem().tritonPosition;
+  const groupRef = useRef<Group>(null);
+  const starMeshRef = useRef<InstancedMesh>(null);
+  const exposureRef = useRef(1);
+  const fovScaleRef = useRef(1);
 
-  const sunPosition = useMemo<[number, number, number]>(
-    () => [SUN_POSITION.x, SUN_POSITION.y, SUN_POSITION.z],
+  const skyBundle = useMemo(createGalacticSkyMaterial, []);
+  const sunBundle = useMemo(createDistantSunMaterial, []);
+  const starField = useMemo(createSpectralStarGeometry, []);
+  const skyGeometry = useMemo(() => new SphereGeometry(1, 64, 48), []);
+  const sunGeometry = useMemo(() => new PlaneGeometry(1, 1), []);
+  const starBundle = useMemo(
+    () => createSpectralStarMaterial(camera.far * STAR_SHELL_RATIO),
+    [camera.far],
+  );
+
+  const radii = useMemo(() => {
+    const far = camera.far;
+    const sunRadius = far * SUN_SHELL_RATIO;
+    return {
+      sky: far * SKY_SHELL_RATIO,
+      sun: sunRadius,
+      sunQuad:
+        sunRadius *
+        Math.tan((SUN_GLARE_DIAMETER_DEG * DEG2RAD) / 2) *
+        2,
+    };
+  }, [camera.far]);
+
+  const sunPosition = useMemo(
+    () => SUN_DIRECTION.clone().multiplyScalar(radii.sun),
+    [radii.sun],
+  );
+  const sunQuaternion = useMemo(
+    () =>
+      new Quaternion().setFromUnitVectors(
+        new Vector3(0, 0, 1),
+        SUN_DIRECTION.clone().negate(),
+      ),
+    [],
+  );
+
+  const scratch = useMemo(
+    () => ({
+      camForward: new Vector3(),
+      cameraDir: new Vector3(),
+      localOrigin: new Vector3(),
+      localSunDir: new Vector3(),
+      tritonDelta: new Vector3(),
+    }),
     [],
   );
 
   useEffect(() => {
     return () => {
-      starGeometry.dispose();
-      sunMaterial.dispose();
-      haloMaterial.dispose();
+      skyBundle.material.dispose();
+      starBundle.material.dispose();
+      sunBundle.material.dispose();
+      starField.geometry.dispose();
+      starMeshRef.current?.dispose();
+      skyGeometry.dispose();
+      sunGeometry.dispose();
     };
-  }, [haloMaterial, starGeometry, sunMaterial]);
+  }, [
+    skyBundle,
+    skyGeometry,
+    starBundle,
+    starField,
+    sunBundle,
+    sunGeometry,
+  ]);
+
+  useFrame((_state, delta) => {
+    const group = groupRef.current;
+    if (!group) {
+      return;
+    }
+
+    group.position.copy(camera.position);
+    camera.getWorldDirection(scratch.camForward);
+
+    scratch.localOrigin
+      .copy(camera.position)
+      .applyQuaternion(NEPTUNE_INV_QUAT);
+    scratch.localSunDir
+      .copy(SUN_DIRECTION)
+      .applyQuaternion(NEPTUNE_INV_QUAT);
+    scratch.localOrigin.set(
+      scratch.localOrigin.x / NEPTUNE_RADIUS_WORLD,
+      scratch.localOrigin.y / NEPTUNE_POLAR_RADIUS_WORLD,
+      scratch.localOrigin.z / NEPTUNE_RADIUS_WORLD,
+    );
+    scratch.localSunDir.set(
+      scratch.localSunDir.x / NEPTUNE_RADIUS_WORLD,
+      scratch.localSunDir.y / NEPTUNE_POLAR_RADIUS_WORLD,
+      scratch.localSunDir.z / NEPTUNE_RADIUS_WORLD,
+    );
+    const sunDirLenSq = scratch.localSunDir.lengthSq();
+    const originDotSun = scratch.localOrigin.dot(
+      scratch.localSunDir,
+    );
+    const closestT = -originDotSun / sunDirLenSq;
+    const perpSq =
+      scratch.localOrigin.lengthSq() -
+      (originDotSun * originDotSun) / sunDirLenSq;
+    const neptuneVisibility =
+      closestT > 0
+        ? MathUtils.smoothstep(
+            Math.sqrt(Math.max(perpSq, 0)),
+            0.94,
+            1.06,
+          )
+        : 1;
+
+    scratch.tritonDelta
+      .copy(tritonPosition.current)
+      .sub(camera.position);
+    const tritonAlong = scratch.tritonDelta.dot(SUN_DIRECTION);
+    const tritonVisibility =
+      tritonAlong > 0
+        ? MathUtils.smoothstep(
+            Math.sqrt(
+              Math.max(
+                scratch.tritonDelta.lengthSq() -
+                  tritonAlong * tritonAlong,
+                0,
+              ),
+            ) / TRITON_RADIUS_WORLD,
+            0.9,
+            1.1,
+          )
+        : 1;
+    const sunVisibility = Math.min(
+      neptuneVisibility,
+      tritonVisibility,
+    );
+    sunBundle.uSunVisibility.value = sunVisibility;
+
+    const sunGlare =
+      Math.pow(
+        Math.max(0, scratch.camForward.dot(SUN_DIRECTION)),
+        3,
+      ) * sunVisibility;
+    const distance = Math.max(
+      camera.position.length(),
+      NEPTUNE_RADIUS_WORLD * 1.01,
+    );
+    const angularRadius = Math.atan2(
+      NEPTUNE_RADIUS_WORLD,
+      distance,
+    );
+    const halfFov = Math.max(
+      (camera.fov * DEG2RAD) / 2,
+      0.001,
+    );
+    const planetFill = Math.min(
+      1,
+      angularRadius / halfFov,
+    );
+    scratch.cameraDir.copy(camera.position).normalize();
+    const daySide = MathUtils.smoothstep(
+      scratch.cameraDir.dot(SUN_DIRECTION),
+      -0.15,
+      0.55,
+    );
+    const planetGlare = planetFill * daySide * 0.75;
+
+    const mode = useSimStore.getState().skyExposureMode;
+    const glare = Math.max(sunGlare, planetGlare);
+    let targetExposure =
+      mode === "REALISTIC_DARK"
+        ? 0.55 - glare * 0.15
+        : mode === "DEEP_FIELD"
+          ? 1.55
+          : 1.45 -
+            Math.max(sunGlare, planetGlare * 0.85) * 1.07;
+    targetExposure = Math.min(
+      1.55,
+      Math.max(0.38, targetExposure),
+    );
+
+    const exposureDamping = 1 - Math.exp(-delta * 1.4);
+    exposureRef.current +=
+      (targetExposure - exposureRef.current) * exposureDamping;
+    skyBundle.uniforms.uSkyExposure.value = exposureRef.current;
+    starBundle.uniforms.uSkyExposure.value = exposureRef.current;
+
+    const targetFovScale = Math.max(camera.fov, 1) / 45;
+    const fovDamping = 1 - Math.exp(-delta * 10);
+    fovScaleRef.current +=
+      (targetFovScale - fovScaleRef.current) * fovDamping;
+    skyBundle.uniforms.uFovScale.value = fovScaleRef.current;
+    starBundle.uniforms.uFovScale.value = fovScaleRef.current;
+  });
 
   return (
-    <>
-      <points geometry={starGeometry} frustumCulled={false}>
-        <pointsMaterial
-          vertexColors
-          size={0.8}
-          sizeAttenuation
-          transparent
-          opacity={0.9}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </points>
-
-      <group position={sunPosition}>
-        <mesh material={sunMaterial}>
-          <sphereGeometry args={[7.5, 32, 32]} />
-        </mesh>
-        <mesh material={haloMaterial} scale={2.8}>
-          <sphereGeometry args={[7.5, 32, 32]} />
-        </mesh>
-      </group>
-    </>
+    <group ref={groupRef}>
+      <mesh
+        geometry={skyGeometry}
+        material={skyBundle.material}
+        scale={radii.sky}
+        frustumCulled={false}
+        renderOrder={-10}
+      />
+      <instancedMesh
+        ref={starMeshRef}
+        args={[
+          starField.geometry,
+          starBundle.material,
+          starField.count,
+        ]}
+        frustumCulled={false}
+        renderOrder={2}
+      />
+      <mesh
+        geometry={sunGeometry}
+        material={sunBundle.material}
+        position={sunPosition}
+        quaternion={sunQuaternion}
+        scale={radii.sunQuad}
+        frustumCulled={false}
+        renderOrder={3}
+      />
+    </group>
   );
 }

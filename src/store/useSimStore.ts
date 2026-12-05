@@ -15,6 +15,10 @@ export type CameraMode =
   | "VOYAGER_1989";
 
 export type ColorPalette = "TRUE_COLOR" | "VOYAGER_ENHANCED";
+export type SkyExposureMode =
+  | "AUTO"
+  | "REALISTIC_DARK"
+  | "DEEP_FIELD";
 export type VoyagerLensMode = "WAC" | "NAC";
 export type RenderBackendType =
   | "WebGPU"
@@ -50,6 +54,7 @@ export interface ProbeTelemetry {
 interface SimState {
   cameraMode: CameraMode;
   colorPalette: ColorPalette;
+  skyExposureMode: SkyExposureMode;
   timeScale: number;
   isPaused: boolean;
   isLiveRealTime: boolean;
@@ -77,6 +82,7 @@ interface SimState {
   diagnostics: DiagnosticsSnapshot;
   setCameraMode: (mode: CameraMode) => void;
   setColorPalette: (palette: ColorPalette) => void;
+  setSkyExposureMode: (mode: SkyExposureMode) => void;
   setTimeScale: (timeScale: number) => void;
   setPaused: (paused: boolean) => void;
   togglePaused: () => void;
@@ -130,6 +136,7 @@ interface SimState {
 export const useSimStore = create<SimState>((set) => ({
   cameraMode: "ORBIT",
   colorPalette: "TRUE_COLOR",
+  skyExposureMode: "AUTO",
   timeScale: 1,
   isPaused: false,
   isLiveRealTime: true,
@@ -199,6 +206,7 @@ export const useSimStore = create<SimState>((set) => ({
       return { cameraMode, selectedMoonId: null };
     }),
   setColorPalette: (colorPalette) => set({ colorPalette }),
+  setSkyExposureMode: (skyExposureMode) => set({ skyExposureMode }),
   setTimeScale: (timeScale) => set({ timeScale }),
   setPaused: (isPaused) => set({ isPaused }),
   togglePaused: () => set((state) => ({ isPaused: !state.isPaused })),
