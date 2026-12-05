@@ -11,6 +11,7 @@ import { NeptuneCanvas } from "./NeptuneCanvas";
 export default function NeptuneExperience() {
   const initialTritonPosition = useMemo(() => getTritonOrbitPosition(0), []);
   const tritonPosition = useRef<Vector3>(initialTritonPosition);
+  const tritonGroupRef = useRef<Group | null>(null);
   const moonPositions = useRef(
     new Map(
       MINOR_NEPTUNE_MOONS.map((moon) => [moon.id, new Vector3()]),
@@ -23,6 +24,7 @@ export default function NeptuneExperience() {
   const sceneRefs = useMemo<SceneSystemRefs>(
     () => ({
       tritonPosition,
+      tritonGroupRef,
       moonPositions,
       probeBodyRef,
       neptuneGroupRef,

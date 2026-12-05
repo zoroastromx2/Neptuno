@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import {
   useFrame,
   type ThreeEvent,
@@ -11,7 +11,6 @@ import {
   Mesh,
   NoColorSpace,
   type BufferGeometry,
-  type Group,
   type MeshStandardMaterial,
   type Texture,
 } from "three";
@@ -74,8 +73,7 @@ function useTritonModel(): TritonModel {
 }
 
 export function Triton() {
-  const groupRef = useRef<Group>(null);
-  const tritonPosition = useSceneSystem().tritonPosition;
+  const { tritonPosition, tritonGroupRef } = useSceneSystem();
   const showOuterMoons = useSimStore((state) => state.showOuterMoons);
   const selectMoon = useSimStore((state) => state.selectMoon);
   const { geometry, surfaceMap } = useTritonModel();
@@ -97,11 +95,11 @@ export function Triton() {
   }, [material]);
 
   useFrame(() => {
-    if (!groupRef.current) {
+    if (!tritonGroupRef.current) {
       return;
     }
-    groupRef.current.position.copy(tritonPosition.current);
-    groupRef.current.rotation.y = simClock.shaderTimeSec * 0.006;
+    tritonGroupRef.current.position.copy(tritonPosition.current);
+    tritonGroupRef.current.rotation.y = simClock.shaderTimeSec * 0.006;
   });
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -111,7 +109,7 @@ export function Triton() {
   };
 
   return (
-    <group ref={groupRef} visible={showOuterMoons}>
+    <group ref={tritonGroupRef} visible={showOuterMoons}>
       <mesh geometry={geometry} material={material} onClick={handleClick} />
       <mesh scale={1.024}>
         <sphereGeometry args={[TRITON_RADIUS_WORLD, 48, 32]} />

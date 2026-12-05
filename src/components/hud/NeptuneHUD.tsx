@@ -43,7 +43,7 @@ const CAMERA_OPTIONS: Array<{
     id: "TRITON",
     index: "02",
     label: "Tritón (Retrógrada)",
-    detail: "Inclinación 156,885°",
+    detail: "Arrastrar · Rueda · 156,885°",
   },
   {
     id: "PILOT_PROBE",
@@ -810,7 +810,7 @@ export function NeptuneHUD() {
           {cameraMode === "ORBIT" &&
             "ARRASTRA PARA ORBITAR · RUEDA PARA ACERCAR"}
           {cameraMode === "TRITON" &&
-            "SEGUIMIENTO RETRÓGRADO · INCLINACIÓN 156,885°"}
+            "TRITÓN · ARRASTRA PARA ORBITAR · RUEDA PARA ACERCAR"}
           {cameraMode === "VOYAGER_1989" &&
             "SOBREVUELO HISTÓRICO · LUZ FORWARD-SCATTERED"}
         </div>

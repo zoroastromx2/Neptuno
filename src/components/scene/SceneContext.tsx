@@ -6,6 +6,7 @@ import type { Group, Object3D, Vector3 } from "three";
 
 export interface SceneSystemRefs {
   tritonPosition: MutableRefObject<Vector3>;
+  tritonGroupRef: MutableRefObject<Group | null>;
   moonPositions: MutableRefObject<Map<string, Vector3>>;
   probeBodyRef: MutableRefObject<RapierRigidBody | null>;
   neptuneGroupRef: MutableRefObject<Group | null>;

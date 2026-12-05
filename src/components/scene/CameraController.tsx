@@ -22,6 +22,11 @@ import {
   getMoonById,
   getMoonVisualRadiusWorld,
 } from "@/data/neptuneMoonsCatalog";
+import {
+  NEPTUNE_RADIUS_WORLD,
+  SUN_POSITION,
+  TRITON_RADIUS_WORLD,
+} from "@/math/neptuneConstants";
 import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
 
@@ -29,6 +34,18 @@ const UP = new Vector3(0, 1, 0);
 const DEFAULT_FOV = 45;
 const DEFAULT_CAMERA_POSITION = new Vector3(0, 20, 61);
 const DEFAULT_CAMERA_TARGET = new Vector3(0, 0, 0);
+const NEPTUNE_MIN_DISTANCE = NEPTUNE_RADIUS_WORLD * 1.35;
+const NEPTUNE_MAX_DISTANCE = 1200;
+const MINOR_MOON_MAX_DISTANCE = 1500;
+const TRITON_FOCUS_DISTANCE = TRITON_RADIUS_WORLD * 3.8;
+
+const _targetPos = new Vector3();
+const _prevTargetPos = new Vector3();
+const _deltaPos = new Vector3();
+const _desiredCamPos = new Vector3();
+const _offsetDir = new Vector3();
+const _sunDir = new Vector3();
+const _sideDir = new Vector3();
 
 function getMoonFocusDistance(moonId: string): number {
   const moon = getMoonById(moonId);
@@ -59,24 +76,30 @@ export function CameraController() {
   const camera = useThree(
     (state) => state.camera,
   ) as PerspectiveCamera;
-  const clock = useThree((state) => state.clock);
   const canvas = useThree((state) => state.gl.domElement);
   const {
     tritonPosition,
+    tritonGroupRef,
     probeBodyRef,
     voyagerInstrumentRef,
     moonPositions,
   } = useSceneSystem();
-  const modeStartRef = useRef(clock.elapsedTime);
-  const previousModeRef = useRef(cameraMode);
   const lastMilestoneRef = useRef(activeMilestoneId);
   const lastLensRef = useRef(voyagerLensMode);
   const fovOverrideRef = useRef<number | null>(
     getVoyagerMilestoneById(activeMilestoneId)?.defaultFov ?? null,
   );
-  const moonFocusIdRef = useRef<string | null>(null);
-  const moonFocusTransitionRef = useRef(0);
-  const moonFocusHomeRef = useRef(false);
+  const prevTrackedIdRef = useRef<string | null>(null);
+  const hasPrevPosRef = useRef(false);
+  const isTransitioningRef = useRef(false);
+  const hasPannedRef = useRef(false);
+  const focusDistanceRef = useRef(TRITON_FOCUS_DISTANCE);
+  const focusMinDistanceRef = useRef(
+    NEPTUNE_MIN_DISTANCE,
+  );
+  const focusMaxDistanceRef = useRef(
+    NEPTUNE_MAX_DISTANCE,
+  );
   const [starLookActive, setStarLookActive] = useState(false);
 
   const scratch = useMemo(
@@ -93,10 +116,6 @@ export function CameraController() {
       voyagerTargetNext: new Vector3(),
       voyagerPreviousShip: new Vector3(),
       voyagerPreviousValid: false,
-      moonPrevious: new Vector3(),
-      moonDelta: new Vector3(),
-      moonOffset: new Vector3(),
-      moonDesired: new Vector3(),
       starLookDir: new Vector3(),
       starLookPoint: new Vector3(),
       starLookMatrix: new Matrix4(),
@@ -106,7 +125,10 @@ export function CameraController() {
   );
 
   useEffect(() => {
-    if (!starLookTargetDir || cameraMode !== "ORBIT") {
+    if (
+      !starLookTargetDir ||
+      (cameraMode !== "ORBIT" && cameraMode !== "TRITON")
+    ) {
       return;
     }
     scratch.starLookDir
@@ -132,27 +154,35 @@ export function CameraController() {
   }, [canvas, starLookActive]);
 
   useEffect(() => {
-    if (cameraMode !== "ORBIT" && starLookActive) {
+    if (
+      cameraMode !== "ORBIT" &&
+      cameraMode !== "TRITON" &&
+      starLookActive
+    ) {
       setStarLookActive(false);
       useSimStore.getState().clearStarLookTarget();
     }
   }, [cameraMode, starLookActive]);
 
   useEffect(() => {
-    if (previousModeRef.current !== cameraMode) {
-      modeStartRef.current = clock.elapsedTime;
-      previousModeRef.current = cameraMode;
-      scratch.voyagerPreviousValid = false;
+    hasPrevPosRef.current = false;
+    prevTrackedIdRef.current = null;
+    isTransitioningRef.current = false;
+    hasPannedRef.current = false;
+    scratch.voyagerPreviousValid = false;
+
+    if (cameraMode === "ORBIT" || cameraMode === "TRITON") {
+      const selected =
+        cameraMode === "TRITON"
+          ? "triton"
+          : useSimStore.getState().selectedMoonId;
+      if (!selected) {
+        isTransitioningRef.current = true;
+      }
+      return;
     }
 
-    if (cameraMode === "ORBIT") {
-      camera.position.set(0, 20, 61);
-      if (controlsRef.current) {
-        controlsRef.current.target.set(0, 0, 0);
-        controlsRef.current.enabled = true;
-        controlsRef.current.update();
-      }
-    } else if (cameraMode === "VOYAGER_1989") {
+    if (cameraMode === "VOYAGER_1989") {
       if (!voyagerOpticalView) {
         getVoyagerPosition(
           useSimStore.getState().voyagerProgress,
@@ -170,24 +200,13 @@ export function CameraController() {
         scratch.voyagerPreviousValid = true;
         if (controlsRef.current) {
           controlsRef.current.target.copy(scratch.voyagerShip);
-          controlsRef.current.enabled = true;
+          controlsRef.current.minDistance = 3.5;
+          controlsRef.current.maxDistance = NEPTUNE_MAX_DISTANCE;
           controlsRef.current.update();
         }
-      } else if (controlsRef.current) {
-        controlsRef.current.enabled = false;
       }
-    } else if (controlsRef.current) {
-      controlsRef.current.enabled = false;
     }
-  }, [camera, cameraMode, clock, scratch, voyagerOpticalView]);
-
-  useEffect(() => {
-    if (cameraMode !== "ORBIT") {
-      moonFocusIdRef.current = null;
-      moonFocusTransitionRef.current = 0;
-      moonFocusHomeRef.current = false;
-    }
-  }, [cameraMode]);
+  }, [camera, cameraMode, scratch, voyagerOpticalView]);
 
   useEffect(() => {
     if (
@@ -199,11 +218,41 @@ export function CameraController() {
     }
   }, [camera, cameraMode, voyagerOpticalView]);
 
+  const handleControlsStart = () => {
+    const wasTransitioning = isTransitioningRef.current;
+    isTransitioningRef.current = false;
+    if (!wasTransitioning) {
+      return;
+    }
+    hasPannedRef.current = false;
+    const controls = controlsRef.current;
+    const trackedId = prevTrackedIdRef.current;
+    if (!controls || !trackedId) {
+      return;
+    }
+    if (trackedId === "triton") {
+      if (tritonGroupRef.current) {
+        tritonGroupRef.current.getWorldPosition(_targetPos);
+      } else {
+        _targetPos.copy(tritonPosition.current);
+      }
+    } else {
+      const live = moonPositions.current.get(trackedId);
+      if (!live) {
+        return;
+      }
+      _targetPos.copy(live);
+    }
+    controls.target.copy(_targetPos);
+  };
+
   useFrame((state, delta) => {
     const smoothedDelta = 1 - Math.exp(-delta * 4.2);
 
-    if (cameraMode === "ORBIT") {
+    if (cameraMode === "ORBIT" || cameraMode === "TRITON") {
       if (starLookActive) {
+        hasPrevPosRef.current = false;
+        isTransitioningRef.current = false;
         scratch.starLookPoint
           .copy(camera.position)
           .add(scratch.starLookDir);
@@ -230,103 +279,155 @@ export function CameraController() {
       }
 
       const controls = controlsRef.current;
+      const trackedId =
+        cameraMode === "TRITON"
+          ? "triton"
+          : selectedMoonId;
+      let target: Vector3 | null = null;
 
-      if (selectedMoonId && selectedMoonId !== "triton") {
-        const target = moonPositions.current.get(selectedMoonId);
-        if (target) {
-          if (moonFocusIdRef.current !== selectedMoonId) {
-            moonFocusIdRef.current = selectedMoonId;
-            moonFocusTransitionRef.current = 1;
-            moonFocusHomeRef.current = false;
-            scratch.moonPrevious.copy(target);
-            if (controls) {
-              scratch.moonOffset
-                .copy(camera.position)
-                .sub(controls.target);
-            } else {
-              scratch.moonOffset.copy(camera.position).sub(target);
-            }
-            if (scratch.moonOffset.lengthSq() < 0.0004) {
-              scratch.moonOffset.set(0.72, 0.56, 1);
-            }
-            scratch.moonOffset
-              .normalize()
-              .multiplyScalar(getMoonFocusDistance(selectedMoonId));
-          }
-
-          scratch.moonDelta.copy(target).sub(scratch.moonPrevious);
-          camera.position.add(scratch.moonDelta);
-
-          if (moonFocusTransitionRef.current > 0) {
-            scratch.moonDesired.copy(target).add(scratch.moonOffset);
-            camera.position.lerp(
-              scratch.moonDesired,
-              1 - Math.exp(-delta * 4.5),
-            );
-            moonFocusTransitionRef.current = Math.max(
-              0,
-              moonFocusTransitionRef.current - delta,
-            );
-          }
-
-          if (controls) {
-            controls.target.lerp(
-              target,
-              moonFocusTransitionRef.current > 0
-                ? 1 - Math.exp(-delta * 7)
-                : 1,
-            );
-            controls.update();
-          }
-          scratch.moonPrevious.copy(target);
-          return;
+      if (trackedId === "triton") {
+        if (tritonGroupRef.current) {
+          tritonGroupRef.current.getWorldPosition(_targetPos);
+        } else {
+          _targetPos.copy(tritonPosition.current);
+        }
+        target = _targetPos;
+      } else if (trackedId) {
+        const live = moonPositions.current.get(trackedId);
+        if (live) {
+          target = _targetPos.copy(live);
         }
       }
 
-      if (moonFocusIdRef.current !== null) {
-        moonFocusIdRef.current = null;
-        moonFocusHomeRef.current = true;
+      if (target) {
+        if (!controls) {
+          return;
+        }
+
+        if (!trackedId) {
+          return;
+        }
+
+        if (prevTrackedIdRef.current !== trackedId) {
+          prevTrackedIdRef.current = trackedId;
+          hasPrevPosRef.current = false;
+          hasPannedRef.current = false;
+          isTransitioningRef.current = true;
+          if (trackedId === "triton") {
+            focusDistanceRef.current = TRITON_FOCUS_DISTANCE;
+            focusMinDistanceRef.current =
+              TRITON_RADIUS_WORLD * 1.45;
+            focusMaxDistanceRef.current = 1200;
+          } else {
+            const moon = getMoonById(trackedId);
+            focusDistanceRef.current =
+              getMoonFocusDistance(trackedId);
+            focusMinDistanceRef.current = moon
+              ? Math.max(
+                  getMoonVisualRadiusWorld(moon) * 2.2,
+                  0.35,
+                )
+              : 0.35;
+            focusMaxDistanceRef.current =
+              MINOR_MOON_MAX_DISTANCE;
+          }
+          _prevTargetPos.copy(target);
+        }
+
+        controls.minDistance = focusMinDistanceRef.current;
+        controls.maxDistance = focusMaxDistanceRef.current;
+
+        if (hasPrevPosRef.current) {
+          _deltaPos.copy(target).sub(_prevTargetPos);
+          camera.position.add(_deltaPos);
+          controls.target.add(_deltaPos);
+        }
+
+        if (isTransitioningRef.current) {
+          _sunDir.copy(SUN_POSITION).sub(target).normalize();
+          _sideDir.crossVectors(UP, _sunDir).normalize();
+          _offsetDir
+            .copy(_sunDir)
+            .multiplyScalar(0.86)
+            .addScaledVector(_sideDir, 0.24)
+            .addScaledVector(
+              UP,
+              trackedId === "triton" ? -0.34 : 0.28,
+            )
+            .normalize();
+          _desiredCamPos
+            .copy(target)
+            .addScaledVector(
+              _offsetDir,
+              focusDistanceRef.current,
+            );
+          controls.target.lerp(
+            target,
+            1 - Math.exp(-delta * 7),
+          );
+          camera.position.lerp(
+            _desiredCamPos,
+            1 - Math.exp(-delta * 4.5),
+          );
+          controls.update();
+          if (
+            camera.position.distanceToSquared(_desiredCamPos) <
+            0.0025
+          ) {
+            isTransitioningRef.current = false;
+            controls.target.copy(target);
+          }
+        } else {
+          if (!hasPannedRef.current) {
+            if (
+              controls.target.distanceToSquared(target) > 1e-8
+            ) {
+              hasPannedRef.current = true;
+            } else {
+              controls.target.lerp(
+                target,
+                Math.min(1, delta * 18),
+              );
+            }
+          }
+          controls.update();
+        }
+
+        _prevTargetPos.copy(target);
+        hasPrevPosRef.current = true;
+        return;
       }
 
-      if (moonFocusHomeRef.current) {
-        const blend = 1 - Math.exp(-delta * 4);
-        camera.position.lerp(DEFAULT_CAMERA_POSITION, blend);
-        if (controls) {
+      if (prevTrackedIdRef.current !== null) {
+        prevTrackedIdRef.current = null;
+        hasPrevPosRef.current = false;
+        hasPannedRef.current = false;
+        isTransitioningRef.current = true;
+      }
+
+      if (controls) {
+        if (isTransitioningRef.current) {
+          controls.minDistance = 0.05;
+          controls.maxDistance = MINOR_MOON_MAX_DISTANCE;
+          const blend = 1 - Math.exp(-delta * 4);
+          camera.position.lerp(DEFAULT_CAMERA_POSITION, blend);
           controls.target.lerp(DEFAULT_CAMERA_TARGET, blend);
           controls.update();
           if (
-            camera.position.distanceToSquared(DEFAULT_CAMERA_POSITION) <
-              0.0025 &&
+            camera.position.distanceToSquared(
+              DEFAULT_CAMERA_POSITION,
+            ) < 0.0025 &&
             controls.target.lengthSq() < 0.0004
           ) {
-            moonFocusHomeRef.current = false;
+            isTransitioningRef.current = false;
+            controls.minDistance = NEPTUNE_MIN_DISTANCE;
+            controls.maxDistance = NEPTUNE_MAX_DISTANCE;
           }
+        } else {
+          controls.minDistance = NEPTUNE_MIN_DISTANCE;
+          controls.maxDistance = NEPTUNE_MAX_DISTANCE;
         }
-        return;
       }
-      return;
-    }
-
-    if (cameraMode === "TRITON") {
-      const target = tritonPosition.current;
-      scratch.relative.copy(target).normalize();
-      scratch.side.crossVectors(UP, scratch.relative).normalize();
-      const orbitPhase =
-        (state.clock.elapsedTime - modeStartRef.current) * 0.05;
-      scratch.desired
-        .copy(target)
-        .addScaledVector(scratch.relative, 1.95)
-        .addScaledVector(
-          scratch.side,
-          Math.sin(orbitPhase) * 1.05 + 0.6,
-        )
-        .addScaledVector(
-          UP,
-          -2.2 + Math.cos(orbitPhase * 0.73) * 0.3,
-        );
-      camera.position.lerp(scratch.desired, smoothedDelta);
-      scratch.lookTarget.copy(target);
-      camera.lookAt(scratch.lookTarget);
       return;
     }
 
@@ -384,6 +485,8 @@ export function CameraController() {
       }
 
       if (controlsRef.current) {
+        controlsRef.current.minDistance = 3.5;
+        controlsRef.current.maxDistance = NEPTUNE_MAX_DISTANCE;
         controlsRef.current.target.copy(scratch.voyagerShip);
         controlsRef.current.update();
       }
@@ -460,23 +563,19 @@ export function CameraController() {
       enabled={
         !starLookActive &&
         (cameraMode === "ORBIT" ||
+          cameraMode === "TRITON" ||
           (cameraMode === "VOYAGER_1989" &&
             !voyagerOpticalView))
       }
       enableDamping
       dampingFactor={0.055}
-      minDistance={
-        cameraMode === "VOYAGER_1989"
-          ? 3.5
-          : selectedMoonId && cameraMode === "ORBIT"
-            ? 0.4
-            : 16
-      }
-      maxDistance={1200}
+      minDistance={0.05}
+      maxDistance={MINOR_MOON_MAX_DISTANCE}
       enablePan={cameraMode !== "VOYAGER_1989"}
       rotateSpeed={0.42}
       zoomSpeed={0.72}
       panSpeed={0.35}
+      onStart={handleControlsStart}
     />
   );
 }

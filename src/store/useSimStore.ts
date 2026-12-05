@@ -229,6 +229,7 @@ export const useSimStore = create<SimState>((set) => ({
         return {
           cameraMode,
           selectedMoonId: null,
+          voyagerOpticalView: false,
           simRateSecPerSec: 1,
           isLiveRealTime: false,
           isPaused: false,
@@ -247,7 +248,20 @@ export const useSimStore = create<SimState>((set) => ({
           selectedMoonId: null,
         };
       }
-      return { cameraMode, selectedMoonId: null };
+      if (cameraMode === "TRITON") {
+        return {
+          cameraMode,
+          selectedMoonId: "triton",
+          voyagerOpticalView: false,
+        };
+      }
+      return {
+        cameraMode,
+        selectedMoonId: null,
+        ...(cameraMode === "ORBIT"
+          ? { voyagerOpticalView: false }
+          : {}),
+      };
     }),
   setColorPalette: (colorPalette) => set({ colorPalette }),
   setSkyExposureMode: (skyExposureMode) => set({ skyExposureMode }),
@@ -369,7 +383,7 @@ export const useSimStore = create<SimState>((set) => ({
       id
         ? {
             selectedMoonId: id,
-            cameraMode: id === "triton" ? "TRITON" : "ORBIT",
+            cameraMode: "ORBIT",
             voyagerOpticalView: false,
           }
         : {
