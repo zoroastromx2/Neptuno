@@ -18,7 +18,8 @@ import {
   NEPTUNE_RADIUS_WORLD,
 } from "@/math/neptuneConstants";
 
-// Constantes acopladas exactamente a createNeptuneRingsMaterial.ts
+// Constantes de la capa física de boulders; la fase visual de los arcos
+// se gobierna por resonanceClock para mantener la resonancia 42:43.
 export const NEPTUNE_EQ_RADIUS = NEPTUNE_RADIUS_WORLD;
 export const ADAMS_RING_RADIUS = ADAMS_RING_RADIUS_WORLD;
 export const ADAMS_ARC_OMEGA = ADAMS_ARC_ANGULAR_SPEED;

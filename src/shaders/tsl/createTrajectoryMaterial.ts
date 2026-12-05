@@ -5,11 +5,11 @@ import {
   sin,
   smoothstep,
   step,
-  time,
   uniform,
   uv,
   vec3,
 } from "three/tsl";
+import { uSimShaderTime } from "./simTimeUniform";
 
 export interface VoyagerTrajectoryUniforms {
   uProgress: ReturnType<typeof uniform<"float">>;
@@ -20,7 +20,7 @@ export function createVoyagerTrajectoryMaterial() {
 
   const along = uv().x;
   const traversed = step(along, uProgress);
-  const pulse = sin(along.mul(180.0).sub(time.mul(6.0)))
+  const pulse = sin(along.mul(180.0).sub(uSimShaderTime.mul(6.0)))
     .mul(0.5)
     .add(0.5);
   const dashed = smoothstep(0.28, 0.72, pulse)

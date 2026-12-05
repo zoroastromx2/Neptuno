@@ -3,6 +3,10 @@ import {
   VOYAGER_BASE_SPEED,
   VOYAGER_MILESTONES,
 } from "@/data/voyager1989Mission";
+import {
+  SIM_RATE_PRESETS,
+  setSimClockEpoch,
+} from "@/math/simClock";
 
 export type CameraMode =
   | "ORBIT"
@@ -47,6 +51,10 @@ interface SimState {
   cameraMode: CameraMode;
   colorPalette: ColorPalette;
   timeScale: number;
+  isPaused: boolean;
+  isLiveRealTime: boolean;
+  simRateSecPerSec: number;
+  timeWarpVersion: number;
   audioEnabled: boolean;
   masterVolume: number;
   probeTelemetry: ProbeTelemetry;
@@ -68,6 +76,13 @@ interface SimState {
   setCameraMode: (mode: CameraMode) => void;
   setColorPalette: (palette: ColorPalette) => void;
   setTimeScale: (timeScale: number) => void;
+  setPaused: (paused: boolean) => void;
+  togglePaused: () => void;
+  setSimRate: (rateSecPerSec: number) => void;
+  stepSimRate: (direction: -1 | 1) => void;
+  syncToLiveRealTime: () => void;
+  jumpToEpochMs: (epochMs: number) => void;
+  setOuterMoonSpeedMultiplier: (multiplier: number) => void;
   setAudioEnabled: (enabled: boolean) => void;
   setMasterVolume: (volume: number) => void;
   updateProbeTelemetry: (telemetry: Partial<ProbeTelemetry>) => void;
@@ -112,6 +127,10 @@ export const useSimStore = create<SimState>((set) => ({
   cameraMode: "ORBIT",
   colorPalette: "TRUE_COLOR",
   timeScale: 1,
+  isPaused: false,
+  isLiveRealTime: true,
+  simRateSecPerSec: 1,
+  timeWarpVersion: 0,
   audioEnabled: false,
   masterVolume: 0.68,
   probeTelemetry: {
@@ -132,7 +151,7 @@ export const useSimStore = create<SimState>((set) => ({
   showMoonOrbits: true,
   showMoonLabels: false,
   selectedMoonId: null,
-  outerMoonSpeedMultiplier: 120,
+  outerMoonSpeedMultiplier: 1,
   diagnosticsOpen: false,
   diagnostics: {
     backend: "Initializing",
@@ -148,21 +167,88 @@ export const useSimStore = create<SimState>((set) => ({
     audioActiveVoices: 0,
   },
   setCameraMode: (cameraMode) =>
-    set((state) =>
-      cameraMode === "VOYAGER_1989" &&
-      state.cameraMode !== "VOYAGER_1989"
-        ? {
-            cameraMode,
-            voyagerProgress: 0.08,
-            voyagerPlaying: true,
-            voyagerOpticalView: false,
-            activeMilestoneId: "approach",
-            selectedMoonId: null,
-          }
-        : { cameraMode, selectedMoonId: null },
-    ),
+    set((state) => {
+      if (cameraMode === "PILOT_PROBE") {
+        return {
+          cameraMode,
+          selectedMoonId: null,
+          simRateSecPerSec: 1,
+          isLiveRealTime: false,
+          isPaused: false,
+        };
+      }
+      if (
+        cameraMode === "VOYAGER_1989" &&
+        state.cameraMode !== "VOYAGER_1989"
+      ) {
+        return {
+          cameraMode,
+          voyagerProgress: 0.08,
+          voyagerPlaying: true,
+          voyagerOpticalView: false,
+          activeMilestoneId: "approach",
+          selectedMoonId: null,
+        };
+      }
+      return { cameraMode, selectedMoonId: null };
+    }),
   setColorPalette: (colorPalette) => set({ colorPalette }),
   setTimeScale: (timeScale) => set({ timeScale }),
+  setPaused: (isPaused) => set({ isPaused }),
+  togglePaused: () => set((state) => ({ isPaused: !state.isPaused })),
+  setSimRate: (simRateSecPerSec) =>
+    set({
+      simRateSecPerSec,
+      isLiveRealTime: false,
+      isPaused: false,
+    }),
+  stepSimRate: (direction) =>
+    set((state) => {
+      const rates = SIM_RATE_PRESETS.map((preset) => preset.value);
+      const currentIndex = rates.reduce(
+        (bestIndex, value, index) =>
+          Math.abs(value - state.simRateSecPerSec) <
+          Math.abs(rates[bestIndex] - state.simRateSecPerSec)
+            ? index
+            : bestIndex,
+        0,
+      );
+      const nextIndex = Math.min(
+        rates.length - 1,
+        Math.max(0, currentIndex + direction),
+      );
+      return {
+        simRateSecPerSec: rates[nextIndex],
+        isLiveRealTime: false,
+        isPaused: false,
+      };
+    }),
+  syncToLiveRealTime: () =>
+    set((state) => {
+      const now = Date.now();
+      setSimClockEpoch(now);
+      return {
+        simRateSecPerSec: 1,
+        isLiveRealTime: true,
+        isPaused: false,
+        timeWarpVersion: state.timeWarpVersion + 1,
+      };
+    }),
+  jumpToEpochMs: (epochMs) =>
+    set((state) => {
+      setSimClockEpoch(epochMs);
+      return {
+        isLiveRealTime: false,
+        timeWarpVersion: state.timeWarpVersion + 1,
+      };
+    }),
+  setOuterMoonSpeedMultiplier: (outerMoonSpeedMultiplier) =>
+    set({
+      outerMoonSpeedMultiplier: Math.max(
+        1,
+        Math.min(120, outerMoonSpeedMultiplier),
+      ),
+    }),
   setAudioEnabled: (audioEnabled) => set({ audioEnabled }),
   setMasterVolume: (masterVolume) =>
     set({ masterVolume: Math.min(1, Math.max(0, masterVolume)) }),

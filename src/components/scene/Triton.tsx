@@ -7,6 +7,7 @@ import {
 } from "@react-three/fiber";
 import { DoubleSide, type Group } from "three";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
+import { simClock } from "@/math/simClock";
 import { TRITON_RADIUS_WORLD } from "@/math/neptuneConstants";
 import { createTritonMaterial } from "@/shaders/tsl/createTritonMaterial";
 import { useSimStore } from "@/store/useSimStore";
@@ -25,12 +26,12 @@ export function Triton() {
     };
   }, [material]);
 
-  useFrame((state) => {
+  useFrame(() => {
     if (!groupRef.current) {
       return;
     }
     groupRef.current.position.copy(tritonPosition.current);
-    groupRef.current.rotation.y = state.clock.elapsedTime * 0.006;
+    groupRef.current.rotation.y = simClock.shaderTimeSec * 0.006;
   });
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {

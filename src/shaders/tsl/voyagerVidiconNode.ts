@@ -11,12 +11,12 @@ import {
   oneMinus,
   screenUV,
   smoothstep,
-  time,
   uniform,
   vec2,
   vec3,
   vec4,
 } from "three/tsl";
+import { uSimShaderTime } from "./simTimeUniform";
 
 export function applyVoyagerVidicon(
   inputColorNode: Node<"vec4">,
@@ -74,7 +74,7 @@ export function applyVoyagerVidicon(
     screenUV.x
       .mul(uResolution.x)
       .add(screenUV.y.mul(uResolution.y).mul(41.0))
-      .add(time.mul(31.0)),
+      .add(uSimShaderTime.mul(31.0)),
     )
     .sub(0.5)
     .mul(0.035);

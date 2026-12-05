@@ -2298,3 +2298,334 @@ button {
     max-height: min(38vh, 350px);
   }
 }
+
+.time-control-bar {
+  position: absolute;
+  bottom: 48px;
+  left: 50%;
+  z-index: 7;
+  width: min(640px, calc(100vw - 48px));
+  padding: 8px 11px 9px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  font-family: var(--font-mono);
+  color: var(--muted-strong);
+}
+
+.time-control-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.time-clock-block {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+
+.time-utc {
+  color: var(--ice);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+}
+
+.time-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border: 1px solid rgba(132, 201, 231, 0.18);
+  color: rgba(157, 199, 214, 0.7);
+  font-size: 6px;
+  letter-spacing: 0.09em;
+}
+
+.time-live-badge.is-live {
+  border-color: rgba(99, 245, 198, 0.38);
+  background: rgba(37, 162, 128, 0.11);
+  color: #8bffdc;
+}
+
+.time-live-badge .signal-dot {
+  width: 4px;
+  height: 4px;
+  box-shadow: 0 0 8px rgba(99, 245, 198, 0.8);
+  background: #63f5c6;
+}
+
+.time-rate {
+  overflow: hidden;
+  color: rgba(166, 204, 218, 0.82);
+  font-size: 6.5px;
+  letter-spacing: 0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-transport {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+}
+
+.time-transport-button,
+.time-live-button,
+.time-date-toggle,
+.time-outer-toggle,
+.time-rate-chip {
+  border: 1px solid rgba(132, 205, 235, 0.18);
+  border-radius: 1px;
+  background: rgba(105, 182, 214, 0.04);
+  color: var(--muted-strong);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.time-transport-button:hover,
+.time-live-button:hover,
+.time-date-toggle:hover,
+.time-outer-toggle:hover,
+.time-rate-chip:hover {
+  border-color: rgba(129, 224, 255, 0.4);
+  background: rgba(76, 176, 215, 0.12);
+  color: var(--ice);
+}
+
+.time-transport-button {
+  height: 22px;
+  min-width: 24px;
+  padding: 0 5px;
+  font-size: 10px;
+}
+
+.time-play-button {
+  width: 27px;
+  color: var(--aqua);
+  font-size: 9px;
+}
+
+.time-play-button.is-paused {
+  color: #ffd28b;
+}
+
+.time-live-button {
+  padding: 5px 7px;
+  color: var(--aqua);
+  font-size: 6px;
+  letter-spacing: 0.09em;
+}
+
+.time-live-button.is-active {
+  border-color: rgba(99, 245, 198, 0.38);
+  background: rgba(37, 162, 128, 0.12);
+  color: #8bffdc;
+}
+
+.time-control-lower {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(135, 203, 234, 0.09);
+}
+
+.time-rate-chips {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.time-rate-chip {
+  padding: 4px 5px;
+  font-size: 5.8px;
+  letter-spacing: 0.025em;
+}
+
+.time-rate-chip.is-active {
+  border-color: rgba(129, 224, 255, 0.42);
+  background: rgba(76, 176, 215, 0.15);
+  color: var(--aqua);
+}
+
+.time-outer-toggle,
+.time-date-toggle {
+  flex: 0 0 auto;
+  padding: 5px 6px;
+  color: rgba(157, 199, 214, 0.72);
+  font-size: 5.8px;
+  letter-spacing: 0.035em;
+}
+
+.time-date-toggle {
+  margin-left: auto;
+}
+
+.time-outer-toggle.is-active {
+  border-color: rgba(245, 158, 11, 0.38);
+  background: rgba(179, 126, 34, 0.12);
+  color: #ffd28b;
+}
+
+.time-physics-badge {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(135, 203, 234, 0.07);
+  color: rgba(227, 196, 123, 0.78);
+  font-size: 5.8px;
+  letter-spacing: 0.055em;
+}
+
+.time-date-popover {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  z-index: 9;
+  width: min(370px, calc(100vw - 48px));
+  padding: 10px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.time-date-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgba(135, 203, 234, 0.1);
+  color: var(--muted-strong);
+  font-size: 6.5px;
+  letter-spacing: 0.09em;
+}
+
+.time-date-close {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid rgba(132, 205, 235, 0.16);
+  background: transparent;
+  color: var(--muted-strong);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.time-date-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.time-date-row input {
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 5px;
+  border: 1px solid rgba(132, 205, 235, 0.22);
+  border-radius: 1px;
+  outline: none;
+  background: rgba(3, 11, 19, 0.62);
+  color: var(--ice);
+  color-scheme: dark;
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.time-date-row input:focus {
+  border-color: rgba(129, 224, 255, 0.5);
+}
+
+.time-date-row button,
+.time-date-presets button {
+  border: 1px solid rgba(132, 205, 235, 0.18);
+  border-radius: 1px;
+  background: rgba(105, 182, 214, 0.05);
+  color: var(--muted-strong);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+}
+
+.time-date-row button {
+  padding: 5px 8px;
+  color: var(--aqua);
+}
+
+.time-date-row button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.time-date-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.time-date-presets button {
+  padding: 5px 6px;
+  text-align: left;
+}
+
+.time-date-row button:hover,
+.time-date-presets button:hover {
+  border-color: rgba(129, 224, 255, 0.4);
+  background: rgba(76, 176, 215, 0.12);
+  color: var(--ice);
+}
+
+.time-transport-button:focus-visible,
+.time-live-button:focus-visible,
+.time-rate-chip:focus-visible,
+.time-outer-toggle:focus-visible,
+.time-date-toggle:focus-visible,
+.time-date-close:focus-visible,
+.time-date-row button:focus-visible,
+.time-date-presets button:focus-visible {
+  outline: 1px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1360px) {
+  .time-control-bar {
+    bottom: 176px;
+    width: min(620px, calc(100vw - 48px));
+  }
+}
+
+@media (max-width: 820px) {
+  .time-control-bar {
+    right: 12px;
+    bottom: 170px;
+    left: 12px;
+    width: auto;
+    transform: none;
+  }
+
+  .time-control-main {
+    flex-wrap: wrap;
+  }
+
+  .time-transport {
+    margin-left: auto;
+  }
+
+  .time-utc {
+    font-size: 9px;
+  }
+
+  .time-rate {
+    max-width: 150px;
+  }
+}

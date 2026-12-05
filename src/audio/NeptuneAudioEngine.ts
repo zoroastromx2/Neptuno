@@ -437,6 +437,68 @@ export class NeptuneAudioEngine {
     };
   }
 
+  public playTimeWarpCue(
+    rateSecPerSec: number,
+    isPaused: boolean,
+    liveSync = false,
+  ): void {
+    if (!this.ctx || !this.compressor || !this.enabled) return;
+    const now = this.ctx.currentTime;
+
+    if (isPaused || liveSync) {
+      const ticks = [
+        { offset: 0, frequency: 880 },
+        { offset: 0.028, frequency: 620 },
+      ];
+      for (const tick of ticks) {
+        const when = now + tick.offset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(tick.frequency, when);
+        gain.gain.setValueAtTime(0.0001, when);
+        gain.gain.exponentialRampToValueAtTime(0.045, when + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.022);
+        osc.connect(gain);
+        gain.connect(this.compressor);
+        osc.start(when);
+        osc.stop(when + 0.03);
+        osc.onended = () => {
+          osc.disconnect();
+          gain.disconnect();
+        };
+      }
+      return;
+    }
+
+    const magnitude = Math.max(1, Math.abs(rateSecPerSec));
+    const logarithmicPitch = Math.log10(1 + magnitude);
+    const rising = rateSecPerSec >= 0;
+    const startFrequency = 520;
+    const endFrequency = rising
+      ? Math.min(1_400, 520 + logarithmicPitch * 120)
+      : Math.max(160, 520 - logarithmicPitch * 90);
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = rising ? "sine" : "triangle";
+    osc.frequency.setValueAtTime(startFrequency, now);
+    osc.frequency.exponentialRampToValueAtTime(
+      endFrequency,
+      now + 0.06,
+    );
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.05, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+    osc.connect(gain);
+    gain.connect(this.compressor);
+    osc.start(now);
+    osc.stop(now + 0.07);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
+  }
+
   public getFrequencyBinCount(): number {
     return this.analyser?.frequencyBinCount ?? 0;
   }

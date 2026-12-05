@@ -22,6 +22,7 @@ import { CameraController } from "./CameraController";
 import { Voyager1989Flyby } from "./Voyager1989Flyby";
 import { WebGPUPostProcessing } from "./WebGPUPostProcessing";
 import { RenderDiagnosticsProbe } from "./RenderDiagnosticsProbe";
+import { SimulationClockDriver } from "./SimulationClockDriver";
 import { useSceneSystem } from "./SceneContext";
 import { useSimStore } from "@/store/useSimStore";
 import { PlanetaryColliders } from "../physics/PlanetaryColliders";
@@ -38,6 +39,14 @@ const SUN_LIGHT_POSITION: [number, number, number] = [
 export function NeptuneCanvas() {
   const { neptuneGroupRef } = useSceneSystem();
   const cameraMode = useSimStore((state) => state.cameraMode);
+  const isPaused = useSimStore((state) => state.isPaused);
+  const simRateSecPerSec = useSimStore(
+    (state) => state.simRateSecPerSec,
+  );
+  const physicsPaused =
+    isPaused ||
+    Math.abs(simRateSecPerSec) > 3_600 ||
+    simRateSecPerSec < 0;
 
   return (
     <Canvas
@@ -83,6 +92,7 @@ export function NeptuneCanvas() {
       />
       <SunAndStars />
       <RenderDiagnosticsProbe />
+      <SimulationClockDriver />
 
       <Suspense fallback={null}>
         <group
@@ -95,7 +105,11 @@ export function NeptuneCanvas() {
         <Triton />
         <NeptuneMoonSystem />
 
-        <Physics gravity={[0, 0, 0]} timeStep="vary">
+        <Physics
+          gravity={[0, 0, 0]}
+          timeStep="vary"
+          paused={physicsPaused}
+        >
           <PlanetaryColliders />
           <RingBouldersPhysics
             axialTiltQuaternion={NEPTUNE_GROUP_QUATERNION}

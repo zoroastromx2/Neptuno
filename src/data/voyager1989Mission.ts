@@ -1,6 +1,5 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 import {
-  ADAMS_ARC_ANGULAR_SPEED,
   ADAMS_RING_RADIUS_WORLD,
   DEG2RAD,
   KM_PER_UNIT,
@@ -9,6 +8,7 @@ import {
   TRITON_RADIUS_WORLD,
   getTritonOrbitPositionAtAngle,
 } from "@/math/neptuneConstants";
+import { resonanceClock } from "@/math/resonanceClock";
 
 export type VoyagerTargetKey =
   | "NEPTUNE"
@@ -310,8 +310,7 @@ export function getVoyagerTargetPosition(
   }
 
   if (targetKey === "ADAMS_ARCS") {
-    const angle =
-      elapsedSeconds * ADAMS_ARC_ANGULAR_SPEED + 0.285;
+    const angle = resonanceClock.arcPhaseRad + 0.285;
     return target
       .set(
         Math.cos(angle) * ADAMS_RING_RADIUS_WORLD +

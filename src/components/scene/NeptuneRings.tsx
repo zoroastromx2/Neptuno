@@ -7,6 +7,7 @@ import {
   NEPTUNE_RADIUS_WORLD,
   SUN_DIRECTION,
 } from "@/math/neptuneConstants";
+import { resonanceClock } from "@/math/resonanceClock";
 import { createNeptuneRingsMaterial } from "@/shaders/tsl/createNeptuneRingsMaterial";
 import { useSceneSystem } from "./SceneContext";
 
@@ -20,7 +21,7 @@ export function NeptuneRings() {
     [],
   );
   const { material, uniforms } = ringsBundle;
-  const { uSunDirection, uLocalSunDir } = uniforms;
+  const { uSunDirection, uLocalSunDir, uArcPhaseRad } = uniforms;
   const geometry = useMemo(() => {
     const ringGeometry = new RingGeometry(
       1.45 * NEPTUNE_RADIUS_WORLD,
@@ -45,6 +46,7 @@ export function NeptuneRings() {
       return;
     }
     uSunDirection.value.copy(SUN_DIRECTION);
+    uArcPhaseRad.value = resonanceClock.arcPhaseRad;
     _invQuat.copy(neptuneGroup.quaternion).invert();
     _localSun.copy(SUN_DIRECTION).applyQuaternion(_invQuat).normalize();
     uLocalSunDir.value.copy(_localSun);

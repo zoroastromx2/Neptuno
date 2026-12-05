@@ -151,6 +151,16 @@ export function getTritonOrbitPosition(
   return getTritonOrbitPositionAtAngle(angle, target);
 }
 
+export function getTritonOrbitPositionFromDays(
+  daysSinceJ2000: number,
+  target = new Vector3(),
+): Vector3 {
+  return getTritonOrbitPosition(
+    (daysSinceJ2000 * 86_400) / SIM_ORBIT_BOOST,
+    target,
+  );
+}
+
 export function getTritonOrbitPositionAtAngle(
   angleRad: number,
   target = new Vector3(),

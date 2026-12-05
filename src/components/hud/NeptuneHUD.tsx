@@ -22,6 +22,7 @@ import {
 } from "@/store/useSimStore";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { MoonCatalogPanel } from "./MoonCatalogPanel";
+import { TimeControlBar } from "./TimeControlBar";
 
 const CAMERA_OPTIONS: Array<{
   id: CameraMode;
@@ -535,6 +536,7 @@ export function NeptuneHUD() {
 
       <DiagnosticsPanel />
       <MoonCatalogPanel />
+      {cameraMode !== "VOYAGER_1989" ? <TimeControlBar /> : null}
     </div>
   );
 }

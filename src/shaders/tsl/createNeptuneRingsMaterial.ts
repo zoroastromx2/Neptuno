@@ -9,7 +9,6 @@ import {
   positionLocal,
   positionWorld,
   cameraPosition,
-  time,
   sin,
   cos,
   atan,
@@ -26,7 +25,6 @@ import {
   mx_fractal_noise_float,
 } from "three/tsl";
 import {
-  ADAMS_ARC_ANGULAR_SPEED,
   NEPTUNE_POLAR_RADIUS_RATIO,
 } from "@/math/neptuneConstants";
 
@@ -35,7 +33,7 @@ export interface NeptuneRingsUniforms {
   uLocalSunDir: ReturnType<typeof uniform<"vec3">>;
   uPlanetRadius: ReturnType<typeof uniform<"float">>;
   uOblateness: ReturnType<typeof uniform<"float">>;
-  uArcAngularSpeed: ReturnType<typeof uniform<"float">>;
+  uArcPhaseRad: ReturnType<typeof uniform<"float">>;
   uRingExposure: ReturnType<typeof uniform<"float">>;
 }
 
@@ -44,7 +42,7 @@ export function createNeptuneRingsMaterial(planetRadius = 10.0) {
   const uLocalSunDir = uniform(new THREE.Vector3(1, 0.15, 0.4).normalize());
   const uPlanetRadius = uniform(planetRadius);
   const uOblateness = uniform(NEPTUNE_POLAR_RADIUS_RATIO);
-  const uArcAngularSpeed = uniform(ADAMS_ARC_ANGULAR_SPEED);
+  const uArcPhaseRad = uniform(0);
   const uRingExposure = uniform(1.35);
 
   // Distancia angular envuelta exactamente en [-PI, +PI]
@@ -91,7 +89,7 @@ export function createNeptuneRingsMaterial(planetRadius = 10.0) {
     const adamsBaseRadial = exp(
       pow(r.sub(2.54).div(0.0075), 2.0).negate(),
     );
-    const phase = time.mul(uArcAngularSpeed);
+    const phase = uArcPhaseRad;
 
     // Separación angular real dentro de un sector de ~40° (0.70 rad)
     const arcFraternite = adamsArcMask(
@@ -218,7 +216,7 @@ export function createNeptuneRingsMaterial(planetRadius = 10.0) {
       uLocalSunDir,
       uPlanetRadius,
       uOblateness,
-      uArcAngularSpeed,
+      uArcPhaseRad,
       uRingExposure,
     } satisfies NeptuneRingsUniforms,
   };

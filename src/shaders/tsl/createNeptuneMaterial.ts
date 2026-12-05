@@ -25,11 +25,11 @@ import {
 } from "three/tsl";
 import { TRITON_RADIUS_WORLD } from "@/math/neptuneConstants";
 import { createNeptuneAuroraNode } from "./neptuneAuroraNode";
+import { uSimShaderTime } from "./simTimeUniform";
 
 export function createNeptuneMaterial(tritonPosition: Vector3) {
   const material = new MeshStandardNodeMaterial();
   const uColorMode = uniform(0);
-  const uTime = uniform(0);
   const uSunDirection = uniform(new Vector3(1, 0.16, 0.42).normalize());
   const uTritonPosition = uniform(tritonPosition.clone());
   const uTritonRadius = uniform(TRITON_RADIUS_WORLD);
@@ -42,7 +42,7 @@ export function createNeptuneMaterial(tritonPosition: Vector3) {
     vec3(
       spherePoint.x.mul(3.1),
       spherePoint.y.mul(8.4),
-      spherePoint.z.mul(3.1).add(uTime.mul(0.026)),
+      spherePoint.z.mul(3.1).add(uSimShaderTime.mul(0.026)),
     ),
     4,
     2.0,
@@ -53,7 +53,7 @@ export function createNeptuneMaterial(tritonPosition: Vector3) {
 
   const shear = mx_fractal_noise_float(
     vec3(
-      spherePoint.x.mul(2.2).add(uTime.mul(0.012)),
+      spherePoint.x.mul(2.2).add(uSimShaderTime.mul(0.012)),
       spherePoint.y.mul(18.0),
       spherePoint.z.mul(2.2),
     ),
@@ -68,7 +68,10 @@ export function createNeptuneMaterial(tritonPosition: Vector3) {
     .mul(0.5)
     .add(0.5);
   const secondJet = sin(
-    latitude.mul(47.0).sub(shear.mul(5.0)).add(uTime.mul(0.018)),
+    latitude
+      .mul(47.0)
+      .sub(shear.mul(5.0))
+      .add(uSimShaderTime.mul(0.018)),
   )
     .mul(0.5)
     .add(0.5);
@@ -76,7 +79,7 @@ export function createNeptuneMaterial(tritonPosition: Vector3) {
   const wispNoise = mx_fractal_noise_float(
     vec3(
       spherePoint.x.mul(11.0),
-      spherePoint.y.mul(38.0).add(uTime.mul(0.04)),
+      spherePoint.y.mul(38.0).add(uSimShaderTime.mul(0.04)),
       spherePoint.z.mul(11.0),
     ),
     4,
@@ -128,7 +131,7 @@ export function createNeptuneMaterial(tritonPosition: Vector3) {
     vec3(
       rotatedLongitude.mul(18.0),
       rotatedLatitude.mul(24.0),
-      uTime.mul(0.04),
+      uSimShaderTime.mul(0.04),
     ),
     4,
     2.15,
@@ -231,7 +234,6 @@ export function createNeptuneMaterial(tritonPosition: Vector3) {
   return {
     material,
     uColorMode,
-    uTime,
     uSunDirection,
     uTritonPosition,
     uTritonRadius,

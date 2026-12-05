@@ -12,15 +12,16 @@ import {
   NEPTUNE_POLAR_RADIUS_WORLD,
   TRITON_RADIUS_WORLD,
   getTritonOrbitPosition,
+  getTritonOrbitPositionFromDays,
 } from "@/math/neptuneConstants";
 import { getVoyagerTritonPosition } from "@/data/voyager1989Mission";
 import { useSimStore } from "@/store/useSimStore";
+import { simClock } from "@/math/simClock";
 import { useSceneSystem } from "../scene/SceneContext";
 
 export function PlanetaryColliders() {
   const tritonBodyRef = useRef<RapierRigidBody>(null);
   const { tritonPosition } = useSceneSystem();
-  const timeScale = useSimStore((state) => state.timeScale);
   const initialTritonPosition = useMemo(
     () => getTritonOrbitPosition(0),
     [],
@@ -28,7 +29,7 @@ export function PlanetaryColliders() {
   const scratchPosition = useMemo(() => new Vector3(), []);
   const scratchRotation = useMemo(() => new Quaternion(), []);
 
-  useFrame((state) => {
+  useFrame(() => {
     if (!tritonBodyRef.current) {
       return;
     }
@@ -39,8 +40,10 @@ export function PlanetaryColliders() {
         scratchPosition,
       );
     } else {
-      const simulatedTime = state.clock.elapsedTime * timeScale;
-      getTritonOrbitPosition(simulatedTime, scratchPosition);
+      getTritonOrbitPositionFromDays(
+        simClock.daysSinceJ2000,
+        scratchPosition,
+      );
     }
     tritonPosition.current.copy(scratchPosition);
     tritonBodyRef.current.setNextKinematicTranslation(scratchPosition);

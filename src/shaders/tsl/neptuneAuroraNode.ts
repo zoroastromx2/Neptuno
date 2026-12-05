@@ -5,7 +5,6 @@ import {
   vec3,
   positionLocal,
   normalWorld,
-  time,
   atan,
   exp,
   abs,
@@ -21,6 +20,7 @@ import {
   MAGNETIC_DIPOLE_OFFSET_COMPONENTS,
   MAGNETIC_DIPOLE_TILT_RAD,
 } from "@/math/neptuneConstants";
+import { uSimShaderTime } from "./simTimeUniform";
 
 export interface NeptuneAuroraUniforms {
   uSunDirection: ReturnType<typeof uniform<"vec3">>;
@@ -61,7 +61,7 @@ export function createNeptuneAuroraNode(
     const magLon = atan(magDir.z, magDir.x);
 
     // Perturbación orgánica de la latitud del óvalo (cortinas ondulantes)
-    const t = time.mul(uAuroraSpeed);
+    const t = uSimShaderTime.mul(uAuroraSpeed);
     const wavePos = vec3(
       magDir.x.mul(3.2).add(t.mul(0.6)),
       magDir.y.mul(3.2),

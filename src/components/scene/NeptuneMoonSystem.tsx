@@ -40,13 +40,12 @@ import {
   sampleMoonOrbitPoints,
 } from "@/math/keplerSolver";
 import { NEPTUNE_GROUP_QUATERNION } from "@/math/neptuneConstants";
+import { simClock } from "@/math/simClock";
 import { createMinorMoonMaterial } from "@/shaders/tsl/createMinorMoonMaterial";
 import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
 
 const TWO_PI = Math.PI * 2;
-const INNER_DAYS_PER_SECOND = 0.045;
-const OUTER_DAYS_PER_SECOND = 0.35;
 const ORBIT_COLORS: Record<MoonOrbitTone, string> = {
   inner: "#38bdf8",
   prograde: "#f59e0b",
@@ -107,12 +106,6 @@ export function NeptuneMoonSystem() {
   const meshRef = useRef<InstancedMesh>(null);
   const labelRefs = useRef<Array<Group | null>>([]);
   const tritonLabelRef = useRef<Group>(null);
-  const innerDaysRef = useRef(0);
-  const outerDaysRef = useRef(0);
-  const timeScale = useSimStore((state) => state.timeScale);
-  const outerMoonSpeedMultiplier = useSimStore(
-    (state) => state.outerMoonSpeedMultiplier,
-  );
   const showInnerMoons = useSimStore((state) => state.showInnerMoons);
   const showOuterMoons = useSimStore((state) => state.showOuterMoons);
   const showMoonOrbits = useSimStore((state) => state.showMoonOrbits);
@@ -214,7 +207,7 @@ export function NeptuneMoonSystem() {
   );
 
   const updateSystem = useCallback(
-    (innerDays: number, outerDays: number) => {
+    () => {
       const mesh = meshRef.current;
       if (!mesh) {
         return;
@@ -228,7 +221,10 @@ export function NeptuneMoonSystem() {
         }
         computeMoonPosition3D(
           moon,
-          moon.category === "regular" ? innerDays : outerDays,
+          moon.category === "regular"
+            ? simClock.daysSinceJ2000
+            : simClock.daysSinceJ2000 *
+                state.outerMoonSpeedMultiplier,
           position,
           moon.category === "regular"
             ? NEPTUNE_GROUP_QUATERNION
@@ -281,7 +277,7 @@ export function NeptuneMoonSystem() {
       mesh.instanceColor.needsUpdate = true;
     }
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-    updateSystem(0, 0);
+    updateSystem();
   }, [updateSystem]);
 
   useEffect(() => {
@@ -302,16 +298,8 @@ export function NeptuneMoonSystem() {
     }
   }, [orbitLines, selectedMoonId]);
 
-  useFrame((_, delta) => {
-    const step = Math.min(delta, 0.25);
-    innerDaysRef.current +=
-      step * timeScale * INNER_DAYS_PER_SECOND;
-    outerDaysRef.current +=
-      step *
-      timeScale *
-      outerMoonSpeedMultiplier *
-      OUTER_DAYS_PER_SECOND;
-    updateSystem(innerDaysRef.current, outerDaysRef.current);
+  useFrame(() => {
+    updateSystem();
   });
 
   const handleMoonClick = (event: ThreeEvent<MouseEvent>) => {
