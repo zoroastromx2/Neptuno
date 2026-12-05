@@ -2,7 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { NeptuneHUD } from "@/components/hud/NeptuneHUD";
+import { PhotoModeControls } from "@/components/hud/PhotoModeControls";
 import { VoyagerMissionHUD } from "@/components/hud/VoyagerMissionHUD";
+import { useSimStore } from "@/store/useSimStore";
 
 const NeptuneExperience = dynamic(
   () => import("@/components/scene/NeptuneExperience"),
@@ -31,8 +33,12 @@ const NeptuneExperience = dynamic(
 );
 
 export default function Home() {
+  const photoMode = useSimStore((state) => state.photoMode);
+
   return (
-    <main className="app-shell">
+    <main
+      className={`app-shell ${photoMode ? "is-photo-mode" : ""}`}
+    >
       <div className="scene-stage">
         <NeptuneExperience />
         <div className="scene-vignette" aria-hidden="true" />
@@ -42,6 +48,7 @@ export default function Home() {
         <NeptuneHUD />
         <VoyagerMissionHUD />
       </div>
+      <PhotoModeControls />
     </main>
   );
 }

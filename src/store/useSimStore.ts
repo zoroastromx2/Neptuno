@@ -72,6 +72,8 @@ interface SimState {
   selectedMoonId: string | null;
   outerMoonSpeedMultiplier: number;
   diagnosticsOpen: boolean;
+  photoMode: boolean;
+  photoCaptureRequest: number;
   diagnostics: DiagnosticsSnapshot;
   setCameraMode: (mode: CameraMode) => void;
   setColorPalette: (palette: ColorPalette) => void;
@@ -101,6 +103,8 @@ interface SimState {
   selectMoon: (id: string | null) => void;
   clearMoonFocus: () => void;
   toggleDiagnostics: () => void;
+  togglePhotoMode: () => void;
+  requestPhotoCapture: () => void;
   updateRenderDiagnostics: (
     partial: Pick<
       DiagnosticsSnapshot,
@@ -153,6 +157,8 @@ export const useSimStore = create<SimState>((set) => ({
   selectedMoonId: null,
   outerMoonSpeedMultiplier: 1,
   diagnosticsOpen: false,
+  photoMode: false,
+  photoCaptureRequest: 0,
   diagnostics: {
     backend: "Initializing",
     fps: 0,
@@ -328,6 +334,14 @@ export const useSimStore = create<SimState>((set) => ({
   toggleDiagnostics: () =>
     set((state) => ({
       diagnosticsOpen: !state.diagnosticsOpen,
+    })),
+  togglePhotoMode: () =>
+    set((state) => ({
+      photoMode: !state.photoMode,
+    })),
+  requestPhotoCapture: () =>
+    set((state) => ({
+      photoCaptureRequest: state.photoCaptureRequest + 1,
     })),
   updateRenderDiagnostics: (partial) =>
     set((state) => ({

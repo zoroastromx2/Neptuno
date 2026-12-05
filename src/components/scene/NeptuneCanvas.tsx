@@ -21,6 +21,7 @@ import { SunAndStars } from "./SunAndStars";
 import { CameraController } from "./CameraController";
 import { Voyager1989Flyby } from "./Voyager1989Flyby";
 import { WebGPUPostProcessing } from "./WebGPUPostProcessing";
+import { PhotoCapture } from "./PhotoCapture";
 import { RenderDiagnosticsProbe } from "./RenderDiagnosticsProbe";
 import { SimulationClockDriver } from "./SimulationClockDriver";
 import { useSceneSystem } from "./SceneContext";
@@ -123,6 +124,7 @@ export function NeptuneCanvas() {
         ) : null}
         <CameraController />
         <WebGPUPostProcessing />
+        <PhotoCapture />
       </Suspense>
     </Canvas>
   );
