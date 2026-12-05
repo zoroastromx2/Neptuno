@@ -4,30 +4,50 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { Quaternion, Vector3 } from "three";
 import {
-  ADAMS_RING_RADIUS_WORLD,
-  NEPTUNE_GROUP_QUATERNION,
-  SUN_DIRECTION,
-} from "@/math/neptuneConstants";
+  MathUtils,
+  Quaternion,
+  Vector3,
+  type PerspectiveCamera,
+} from "three";
+import {
+  getVoyagerMilestoneAtProgress,
+  getVoyagerMilestoneById,
+  getVoyagerNextMilestone,
+  getVoyagerPosition,
+  getVoyagerTargetPosition,
+} from "@/data/voyager1989Mission";
 import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
 
 const UP = new Vector3(0, 1, 0);
-const ARC_TARGET = new Vector3(
-  Math.cos(2.7) * ADAMS_RING_RADIUS_WORLD,
-  0,
-  Math.sin(2.7) * ADAMS_RING_RADIUS_WORLD,
-).applyQuaternion(NEPTUNE_GROUP_QUATERNION);
+const DEFAULT_FOV = 45;
 
 export function CameraController() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const cameraMode = useSimStore((state) => state.cameraMode);
-  const camera = useThree((state) => state.camera);
+  const voyagerOpticalView = useSimStore(
+    (state) => state.voyagerOpticalView,
+  );
+  const voyagerLensMode = useSimStore(
+    (state) => state.voyagerLensMode,
+  );
+  const activeMilestoneId = useSimStore(
+    (state) => state.activeMilestoneId,
+  );
+  const camera = useThree(
+    (state) => state.camera,
+  ) as PerspectiveCamera;
   const clock = useThree((state) => state.clock);
-  const { tritonPosition, probeBodyRef } = useSceneSystem();
+  const { tritonPosition, probeBodyRef, voyagerInstrumentRef } =
+    useSceneSystem();
   const modeStartRef = useRef(clock.elapsedTime);
   const previousModeRef = useRef(cameraMode);
+  const lastMilestoneRef = useRef(activeMilestoneId);
+  const lastLensRef = useRef(voyagerLensMode);
+  const fovOverrideRef = useRef<number | null>(
+    getVoyagerMilestoneById(activeMilestoneId)?.defaultFov ?? null,
+  );
 
   const scratch = useMemo(
     () => ({
@@ -37,6 +57,12 @@ export function CameraController() {
       side: new Vector3(),
       probeTranslation: new Vector3(),
       probeQuaternion: new Quaternion(),
+      voyagerShip: new Vector3(),
+      voyagerInstrument: new Vector3(),
+      voyagerTargetCurrent: new Vector3(),
+      voyagerTargetNext: new Vector3(),
+      voyagerPreviousShip: new Vector3(),
+      voyagerPreviousValid: false,
     }),
     [],
   );
@@ -45,7 +71,9 @@ export function CameraController() {
     if (previousModeRef.current !== cameraMode) {
       modeStartRef.current = clock.elapsedTime;
       previousModeRef.current = cameraMode;
+      scratch.voyagerPreviousValid = false;
     }
+
     if (cameraMode === "ORBIT") {
       camera.position.set(0, 20, 61);
       if (controlsRef.current) {
@@ -53,10 +81,44 @@ export function CameraController() {
         controlsRef.current.enabled = true;
         controlsRef.current.update();
       }
+    } else if (cameraMode === "VOYAGER_1989") {
+      if (!voyagerOpticalView) {
+        getVoyagerPosition(
+          useSimStore.getState().voyagerProgress,
+          scratch.voyagerShip,
+        );
+        scratch.relative.copy(scratch.voyagerShip).normalize();
+        scratch.side.crossVectors(UP, scratch.relative).normalize();
+        scratch.desired
+          .copy(scratch.voyagerShip)
+          .addScaledVector(scratch.relative, 14)
+          .addScaledVector(UP, 7)
+          .addScaledVector(scratch.side, 9);
+        camera.position.copy(scratch.desired);
+        scratch.voyagerPreviousShip.copy(scratch.voyagerShip);
+        scratch.voyagerPreviousValid = true;
+        if (controlsRef.current) {
+          controlsRef.current.target.copy(scratch.voyagerShip);
+          controlsRef.current.enabled = true;
+          controlsRef.current.update();
+        }
+      } else if (controlsRef.current) {
+        controlsRef.current.enabled = false;
+      }
     } else if (controlsRef.current) {
       controlsRef.current.enabled = false;
     }
-  }, [camera, cameraMode, clock]);
+  }, [camera, cameraMode, clock, scratch, voyagerOpticalView]);
+
+  useEffect(() => {
+    if (
+      (cameraMode !== "VOYAGER_1989" || !voyagerOpticalView) &&
+      Math.abs(camera.fov - DEFAULT_FOV) > 0.001
+    ) {
+      camera.fov = DEFAULT_FOV;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, cameraMode, voyagerOpticalView]);
 
   useFrame((state, delta) => {
     const smoothedDelta = 1 - Math.exp(-delta * 4.2);
@@ -69,11 +131,15 @@ export function CameraController() {
       const target = tritonPosition.current;
       scratch.relative.copy(target).normalize();
       scratch.side.crossVectors(UP, scratch.relative).normalize();
-      const orbitPhase = (state.clock.elapsedTime - modeStartRef.current) * 0.05;
+      const orbitPhase =
+        (state.clock.elapsedTime - modeStartRef.current) * 0.05;
       scratch.desired
         .copy(target)
         .addScaledVector(scratch.relative, 1.95)
-        .addScaledVector(scratch.side, Math.sin(orbitPhase) * 1.05 + 0.6)
+        .addScaledVector(
+          scratch.side,
+          Math.sin(orbitPhase) * 1.05 + 0.6,
+        )
         .addScaledVector(
           UP,
           -2.2 + Math.cos(orbitPhase * 0.73) * 0.3,
@@ -81,12 +147,19 @@ export function CameraController() {
       camera.position.lerp(scratch.desired, smoothedDelta);
       scratch.lookTarget.copy(target);
       camera.lookAt(scratch.lookTarget);
-    } else if (cameraMode === "PILOT_PROBE") {
+      return;
+    }
+
+    if (cameraMode === "PILOT_PROBE") {
       const body = probeBodyRef.current;
       if (body) {
         const position = body.translation();
         const rotation = body.rotation();
-        scratch.probeTranslation.set(position.x, position.y, position.z);
+        scratch.probeTranslation.set(
+          position.x,
+          position.y,
+          position.z,
+        );
         scratch.probeQuaternion.set(
           rotation.x,
           rotation.y,
@@ -97,7 +170,10 @@ export function CameraController() {
           .set(0, 1.35, 7.25)
           .applyQuaternion(scratch.probeQuaternion)
           .add(scratch.probeTranslation);
-        camera.position.lerp(scratch.desired, 1 - Math.exp(-delta * 22));
+        camera.position.lerp(
+          scratch.desired,
+          1 - Math.exp(-delta * 22),
+        );
         camera.quaternion.slerp(
           scratch.probeQuaternion,
           1 - Math.exp(-delta * 20),
@@ -109,40 +185,107 @@ export function CameraController() {
         );
         camera.lookAt(0, 0, 0);
       }
-    } else if (cameraMode === "VOYAGER_1989") {
-      const flightTime = state.clock.elapsedTime - modeStartRef.current;
-      const arcProgress = ((flightTime % 46) / 46) * Math.PI;
-      scratch.side.crossVectors(UP, SUN_DIRECTION).normalize();
-      scratch.desired
-        .copy(ARC_TARGET)
-        .addScaledVector(SUN_DIRECTION, -46 - Math.sin(arcProgress) * 11)
-        .addScaledVector(
-          scratch.side,
-          Math.sin(arcProgress * 0.92) * 18,
-        )
-        .addScaledVector(
-          UP,
-          13 + Math.cos(arcProgress * 0.76) * 9,
-        );
-      camera.position.lerp(scratch.desired, smoothedDelta);
-      scratch.lookTarget
-        .copy(ARC_TARGET)
-        .multiplyScalar(0.1)
-        .addScaledVector(UP, 0.5);
-      camera.lookAt(scratch.lookTarget);
+      return;
     }
 
+    const progress = useSimStore.getState().voyagerProgress;
+    getVoyagerPosition(progress, scratch.voyagerShip);
+
+    if (!voyagerOpticalView) {
+      if (!scratch.voyagerPreviousValid) {
+        scratch.voyagerPreviousShip.copy(scratch.voyagerShip);
+        scratch.voyagerPreviousValid = true;
+      } else {
+        scratch.desired
+          .copy(scratch.voyagerShip)
+          .sub(scratch.voyagerPreviousShip);
+        camera.position.add(scratch.desired);
+        scratch.voyagerPreviousShip.copy(scratch.voyagerShip);
+      }
+
+      if (controlsRef.current) {
+        controlsRef.current.target.copy(scratch.voyagerShip);
+        controlsRef.current.update();
+      }
+      return;
+    }
+
+    const instrumentMount = voyagerInstrumentRef.current;
+    if (instrumentMount) {
+      instrumentMount.updateWorldMatrix(true, false);
+      instrumentMount.getWorldPosition(scratch.voyagerInstrument);
+      camera.position.copy(scratch.voyagerInstrument);
+    } else {
+      camera.position.copy(scratch.voyagerShip);
+    }
+
+    const currentMilestone = getVoyagerMilestoneAtProgress(progress);
+    const nextMilestone = getVoyagerNextMilestone(progress);
+    const span = nextMilestone.t - currentMilestone.t;
+    const blend =
+      span > 0
+        ? MathUtils.clamp(
+            (progress - currentMilestone.t) / span,
+            0,
+            1,
+          )
+        : 0;
+
+    getVoyagerTargetPosition(
+      currentMilestone.targetKey,
+      currentMilestone.targetOffset,
+      state.clock.elapsedTime,
+      tritonPosition.current,
+      scratch.voyagerTargetCurrent,
+    );
+    getVoyagerTargetPosition(
+      nextMilestone.targetKey,
+      nextMilestone.targetOffset,
+      state.clock.elapsedTime,
+      tritonPosition.current,
+      scratch.voyagerTargetNext,
+    );
+    scratch.lookTarget
+      .copy(scratch.voyagerTargetCurrent)
+      .lerp(scratch.voyagerTargetNext, blend);
+    camera.lookAt(scratch.lookTarget);
+
+    if (activeMilestoneId !== lastMilestoneRef.current) {
+      fovOverrideRef.current =
+        getVoyagerMilestoneById(activeMilestoneId)?.defaultFov ??
+        null;
+      lastMilestoneRef.current = activeMilestoneId;
+    }
+    if (voyagerLensMode !== lastLensRef.current) {
+      fovOverrideRef.current = null;
+      lastLensRef.current = voyagerLensMode;
+    }
+
+    const lensFov = voyagerLensMode === "WAC" ? 32 : 10;
+    const targetFov = fovOverrideRef.current ?? lensFov;
+    const fovDelta = targetFov - camera.fov;
+    if (Math.abs(fovDelta) > 0.01) {
+      camera.fov += fovDelta * (1 - Math.exp(-delta * 8));
+      if (Math.abs(targetFov - camera.fov) <= 0.01) {
+        camera.fov = targetFov;
+      }
+      camera.updateProjectionMatrix();
+    }
   });
 
   return (
     <OrbitControls
       ref={controlsRef}
       makeDefault
-      enabled={cameraMode === "ORBIT"}
+      enabled={
+        cameraMode === "ORBIT" ||
+        (cameraMode === "VOYAGER_1989" && !voyagerOpticalView)
+      }
       enableDamping
       dampingFactor={0.055}
-      minDistance={16}
+      minDistance={cameraMode === "VOYAGER_1989" ? 3.5 : 16}
       maxDistance={360}
+      enablePan={cameraMode !== "VOYAGER_1989"}
       rotateSpeed={0.42}
       zoomSpeed={0.72}
       panSpeed={0.35}

@@ -253,7 +253,11 @@ export function NeptuneHUD() {
   const isPiloting = cameraMode === "PILOT_PROBE";
 
   return (
-    <div className="hud">
+    <div
+      className={`hud ${
+        cameraMode === "VOYAGER_1989" ? "hud--voyager" : ""
+      }`}
+    >
       <header className="hud-brand">
         <div className="brand-overline">
           <span className="signal-dot" />

@@ -30,6 +30,7 @@ export class NeptuneAudioEngine {
   private enabled = false;
   private masterVolume = 0.7;
   private lastImpactMs = 0;
+  private lastDustBurstMs = 0;
   private activeImpactVoices = 0;
   private readonly maxImpactVoices = 6;
   private autoUnlockCleanup: (() => void) | null = null;
@@ -317,6 +318,80 @@ export class NeptuneAudioEngine {
       osc2.disconnect();
       chimeGain.disconnect();
       this.activeImpactVoices = Math.max(0, this.activeImpactVoices - 1);
+    };
+  }
+
+  /**
+   * Reproduce el "hailstorm" de micropolvo de la PWS durante los cruces
+   * del plano de anillos: micro-clics de ruido filtrado y estática de radio.
+   */
+  public triggerRingDustBurst(intensity: number): void {
+    if (
+      !this.ctx ||
+      !this.compressor ||
+      !this.whiteNoiseBuffer ||
+      !this.enabled
+    ) {
+      return;
+    }
+    const nowMs = performance.now();
+    if (nowMs - this.lastDustBurstMs < 40) {
+      return;
+    }
+    this.lastDustBurstMs = nowMs;
+
+    const strength = Math.max(0, Math.min(1, intensity));
+    const now = this.ctx.currentTime;
+    const clickCount = 10 + Math.floor(strength * 16);
+
+    for (let index = 0; index < clickCount; index += 1) {
+      const when = now + Math.random() * 0.11;
+      const source = this.ctx.createBufferSource();
+      source.buffer = this.whiteNoiseBuffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 2500 + Math.random() * 3500;
+      filter.Q.value = 2.3 + Math.random() * 4;
+
+      const gain = this.ctx.createGain();
+      const peak = 0.012 + Math.random() * 0.05 * strength;
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(peak, when + 0.001);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.006);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.compressor);
+      source.start(when, Math.random() * 1.5, 0.006);
+      source.onended = () => {
+        source.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      };
+    }
+
+    const staticSource = this.ctx.createBufferSource();
+    staticSource.buffer = this.whiteNoiseBuffer;
+    const staticFilter = this.ctx.createBiquadFilter();
+    staticFilter.type = "bandpass";
+    staticFilter.frequency.value = 3200;
+    staticFilter.Q.value = 0.7;
+    const staticGain = this.ctx.createGain();
+    staticGain.gain.setValueAtTime(0.0001, now);
+    staticGain.gain.exponentialRampToValueAtTime(
+      0.012 + strength * 0.022,
+      now + 0.01,
+    );
+    staticGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    staticSource.connect(staticFilter);
+    staticFilter.connect(staticGain);
+    staticGain.connect(this.compressor);
+    staticSource.start(now, Math.random() * 1.2, 0.14);
+    staticSource.onended = () => {
+      staticSource.disconnect();
+      staticFilter.disconnect();
+      staticGain.disconnect();
     };
   }
 

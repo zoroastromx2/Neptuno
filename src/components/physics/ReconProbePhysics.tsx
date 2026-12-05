@@ -285,7 +285,10 @@ export function ReconProbePhysics() {
 
     let magneticFluxNorm = 0;
     const neptuneGroup = neptuneGroupRef.current;
-    if (neptuneGroup) {
+    if (
+      neptuneGroup &&
+      cameraModeRef.current !== "VOYAGER_1989"
+    ) {
       neptuneGroup.updateWorldMatrix(true, false);
       const distanceFromCenter = scratch.probeWorld.length();
       const altitudeNorm = MathUtils.clamp(

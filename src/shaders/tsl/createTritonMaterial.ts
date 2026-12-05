@@ -111,7 +111,10 @@ export function createTritonMaterial() {
     .add(streakMask.mul(0.16))
     .add(abs(cantaloupeCells).mul(0.045));
   material.normalNode = transformNormalToView(perturbedNormal);
-  material.emissiveNode = vec3(0.035, 0.15, 0.33).mul(blueShine).mul(0.9);
+  material.emissiveNode = vec3(0.035, 0.15, 0.33)
+    .mul(blueShine)
+    .mul(0.9)
+    .add(pinkNitrogen.mul(southCap).mul(0.18));
   material.metalness = 0;
 
   return {

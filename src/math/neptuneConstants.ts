@@ -148,15 +148,21 @@ export function getTritonOrbitPosition(
   const angularRate =
     (Math.PI * 2) / TRITON_ORBIT_PERIOD_WORLD_S;
   const angle = -0.32 - angularRate * elapsedSimSeconds;
+  return getTritonOrbitPositionAtAngle(angle, target);
+}
+
+export function getTritonOrbitPositionAtAngle(
+  angleRad: number,
+  target = new Vector3(),
+): Vector3 {
   const orbitRadius = TRITON_TACTICAL_SEMI_MAJOR_AXIS_WORLD;
-  target
+  return target
     .set(
-      Math.cos(angle) * orbitRadius,
+      Math.cos(angleRad) * orbitRadius,
       0,
-      Math.sin(angle) * orbitRadius,
+      Math.sin(angleRad) * orbitRadius,
     )
     .applyQuaternion(TRITON_ORBIT_QUATERNION);
-  return target;
 }
 
 export function getKeplerianSpeed(radiusWorld: number): number {

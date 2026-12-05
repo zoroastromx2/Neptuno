@@ -13,6 +13,7 @@ import {
   TRITON_RADIUS_WORLD,
   getTritonOrbitPosition,
 } from "@/math/neptuneConstants";
+import { getVoyagerTritonPosition } from "@/data/voyager1989Mission";
 import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "../scene/SceneContext";
 
@@ -31,8 +32,16 @@ export function PlanetaryColliders() {
     if (!tritonBodyRef.current) {
       return;
     }
-    const simulatedTime = state.clock.elapsedTime * timeScale;
-    getTritonOrbitPosition(simulatedTime, scratchPosition);
+    const appState = useSimStore.getState();
+    if (appState.cameraMode === "VOYAGER_1989") {
+      getVoyagerTritonPosition(
+        appState.voyagerProgress,
+        scratchPosition,
+      );
+    } else {
+      const simulatedTime = state.clock.elapsedTime * timeScale;
+      getTritonOrbitPosition(simulatedTime, scratchPosition);
+    }
     tritonPosition.current.copy(scratchPosition);
     tritonBodyRef.current.setNextKinematicTranslation(scratchPosition);
     tritonBodyRef.current.setNextKinematicRotation(scratchRotation);

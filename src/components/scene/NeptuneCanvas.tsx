@@ -18,8 +18,10 @@ import { NeptuneRings } from "./NeptuneRings";
 import { Triton } from "./Triton";
 import { SunAndStars } from "./SunAndStars";
 import { CameraController } from "./CameraController";
+import { Voyager1989Flyby } from "./Voyager1989Flyby";
 import { WebGPUPostProcessing } from "./WebGPUPostProcessing";
 import { useSceneSystem } from "./SceneContext";
+import { useSimStore } from "@/store/useSimStore";
 import { PlanetaryColliders } from "../physics/PlanetaryColliders";
 import { RingBouldersPhysics } from "../physics/RingBouldersPhysics";
 import { ReconProbePhysics } from "../physics/ReconProbePhysics";
@@ -32,6 +34,7 @@ const SUN_LIGHT_POSITION: [number, number, number] = [
 
 export function NeptuneCanvas() {
   const { neptuneGroupRef } = useSceneSystem();
+  const cameraMode = useSimStore((state) => state.cameraMode);
 
   return (
     <Canvas
@@ -95,6 +98,9 @@ export function NeptuneCanvas() {
           <ReconProbePhysics />
         </Physics>
 
+        {cameraMode === "VOYAGER_1989" ? (
+          <Voyager1989Flyby />
+        ) : null}
         <CameraController />
         <WebGPUPostProcessing />
       </Suspense>

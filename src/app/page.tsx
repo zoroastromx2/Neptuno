@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { NeptuneHUD } from "@/components/hud/NeptuneHUD";
+import { VoyagerMissionHUD } from "@/components/hud/VoyagerMissionHUD";
 
 const NeptuneExperience = dynamic(
   () => import("@/components/scene/NeptuneExperience"),
@@ -39,6 +40,7 @@ export default function Home() {
       </div>
       <div className="hud-stage">
         <NeptuneHUD />
+        <VoyagerMissionHUD />
       </div>
     </main>
   );
