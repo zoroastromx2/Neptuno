@@ -80,7 +80,6 @@ export function CameraController() {
   const {
     tritonPosition,
     tritonGroupRef,
-    probeBodyRef,
     voyagerInstrumentRef,
     moonPositions,
   } = useSceneSystem();
@@ -108,8 +107,6 @@ export function CameraController() {
       lookTarget: new Vector3(),
       relative: new Vector3(),
       side: new Vector3(),
-      probeTranslation: new Vector3(),
-      probeQuaternion: new Quaternion(),
       voyagerShip: new Vector3(),
       voyagerInstrument: new Vector3(),
       voyagerTargetCurrent: new Vector3(),
@@ -247,8 +244,6 @@ export function CameraController() {
   };
 
   useFrame((state, delta) => {
-    const smoothedDelta = 1 - Math.exp(-delta * 4.2);
-
     if (cameraMode === "ORBIT" || cameraMode === "TRITON") {
       if (starLookActive) {
         hasPrevPosRef.current = false;
@@ -432,40 +427,6 @@ export function CameraController() {
     }
 
     if (cameraMode === "PILOT_PROBE") {
-      const body = probeBodyRef.current;
-      if (body) {
-        const position = body.translation();
-        const rotation = body.rotation();
-        scratch.probeTranslation.set(
-          position.x,
-          position.y,
-          position.z,
-        );
-        scratch.probeQuaternion.set(
-          rotation.x,
-          rotation.y,
-          rotation.z,
-          rotation.w,
-        );
-        scratch.desired
-          .set(0, 1.35, 7.25)
-          .applyQuaternion(scratch.probeQuaternion)
-          .add(scratch.probeTranslation);
-        camera.position.lerp(
-          scratch.desired,
-          1 - Math.exp(-delta * 22),
-        );
-        camera.quaternion.slerp(
-          scratch.probeQuaternion,
-          1 - Math.exp(-delta * 20),
-        );
-      } else {
-        camera.position.lerp(
-          scratch.desired.set(0, 20, 61),
-          smoothedDelta,
-        );
-        camera.lookAt(0, 0, 0);
-      }
       return;
     }
 

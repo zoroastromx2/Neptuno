@@ -25,6 +25,7 @@ import {
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { CelestialNavPanel } from "./CelestialNavPanel";
 import { MoonCatalogPanel } from "./MoonCatalogPanel";
+import { ProbeNavOverlay } from "./ProbeNavOverlay";
 import { TimeControlBar } from "./TimeControlBar";
 
 const CAMERA_OPTIONS: Array<{
@@ -49,7 +50,7 @@ const CAMERA_OPTIONS: Array<{
     id: "PILOT_PROBE",
     index: "03",
     label: "Pilotar Sonda 6-DOF",
-    detail: "RCS · Newton central",
+    detail: "Cámara inercial · SAS X",
   },
   {
     id: "VOYAGER_1989",
@@ -101,7 +102,7 @@ const CONTROL_LEGEND = [
   ["Q / E", "Rolido RCS"],
   ["↑ / ↓", "Cabeceo RCS"],
   ["ESPACIO / MAYÚS", "Traslación vertical ±Y"],
-  ["X", "Estabilizador orbital"],
+  ["X", "SAS orbital · circularizar"],
 ];
 
 const SUN_DISTANCE = "30,07 UA";
@@ -827,6 +828,8 @@ export function NeptuneHUD() {
           <span className="reticle-label">SONDA · 6-DOF · RCS</span>
         </div>
       )}
+
+      <ProbeNavOverlay />
 
       <footer className="hud-footer">
         <span>MISIÓN ADAMS</span>

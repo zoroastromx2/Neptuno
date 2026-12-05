@@ -7,7 +7,7 @@ import {
   type MutableRefObject,
 } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, type Mesh } from "three";
+import { DoubleSide, Vector3, type Mesh } from "three";
 import { createThrusterMaterial } from "@/shaders/tsl/createThrusterMaterial";
 
 const THRUSTER_POSITIONS = [
@@ -16,16 +16,22 @@ const THRUSTER_POSITIONS = [
   [-0.27, -0.2, 0.5],
   [0.27, -0.2, 0.5],
 ] as const;
+const PLUME_MANUAL_COLOR = new Vector3(0.22, 0.91, 1.0);
+const PLUME_SAS_COLOR = new Vector3(0.98, 0.75, 0.18);
 
 interface ReconProbeModelProps {
   thrustLevelRef: MutableRefObject<number>;
+  sasFiringRef: MutableRefObject<boolean>;
 }
 
-export function ReconProbeModel({ thrustLevelRef }: ReconProbeModelProps) {
+export function ReconProbeModel({
+  thrustLevelRef,
+  sasFiringRef,
+}: ReconProbeModelProps) {
   const plumeRefs = useRef<(Mesh | null)[]>([]);
   const smoothedThrust = useRef(0.03);
   const thrustMaterial = useMemo(() => createThrusterMaterial(), []);
-  const { material, uIntensity } = thrustMaterial;
+  const { material, uIntensity, uPlumeColor } = thrustMaterial;
 
   useEffect(() => {
     return () => {
@@ -38,12 +44,19 @@ export function ReconProbeModel({ thrustLevelRef }: ReconProbeModelProps) {
     smoothedThrust.current +=
       (target - smoothedThrust.current) * (1 - Math.exp(-delta * 14));
     uIntensity.value = smoothedThrust.current;
-    plumeRefs.current.forEach((plume) => {
+    uPlumeColor.value.lerp(
+      sasFiringRef.current
+        ? PLUME_SAS_COLOR
+        : PLUME_MANUAL_COLOR,
+      1 - Math.exp(-delta * 12),
+    );
+    for (let index = 0; index < plumeRefs.current.length; index += 1) {
+      const plume = plumeRefs.current[index];
       if (!plume) {
-        return;
+        continue;
       }
       plume.scale.set(1, 0.55 + smoothedThrust.current * 2.5, 1);
-    });
+    }
   });
 
   return (
