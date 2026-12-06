@@ -24,9 +24,9 @@ import {
 } from "@/data/neptuneMoonsCatalog";
 import {
   NEPTUNE_RADIUS_WORLD,
-  SUN_POSITION,
   TRITON_RADIUS_WORLD,
 } from "@/math/neptuneConstants";
+import { liveSunDirection } from "@/math/neptuneSeasons";
 import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
 
@@ -46,6 +46,8 @@ const _desiredCamPos = new Vector3();
 const _offsetDir = new Vector3();
 const _sunDir = new Vector3();
 const _sideDir = new Vector3();
+const _presetPosition = new Vector3();
+const _presetTarget = new Vector3();
 
 function getMoonFocusDistance(moonId: string): number {
   const moon = getMoonById(moonId);
@@ -73,6 +75,9 @@ export function CameraController() {
   const starLookTargetDir = useSimStore(
     (state) => state.starLookTargetDir,
   );
+  const cameraPresetRequest = useSimStore(
+    (state) => state.cameraPresetRequest,
+  );
   const camera = useThree(
     (state) => state.camera,
   ) as PerspectiveCamera;
@@ -99,6 +104,7 @@ export function CameraController() {
   const focusMaxDistanceRef = useRef(
     NEPTUNE_MAX_DISTANCE,
   );
+  const presetActiveRef = useRef(false);
   const [starLookActive, setStarLookActive] = useState(false);
 
   const scratch = useMemo(
@@ -139,6 +145,24 @@ export function CameraController() {
   }, [cameraMode, scratch, starLookTargetDir]);
 
   useEffect(() => {
+    if (!cameraPresetRequest) {
+      presetActiveRef.current = false;
+      return;
+    }
+    _presetPosition.fromArray(
+      cameraPresetRequest.position,
+    );
+    _presetTarget.fromArray(cameraPresetRequest.target);
+    presetActiveRef.current = true;
+    isTransitioningRef.current = false;
+    hasPrevPosRef.current = false;
+    hasPannedRef.current = false;
+    prevTrackedIdRef.current = null;
+    setStarLookActive(false);
+    useSimStore.getState().clearStarLookTarget();
+  }, [cameraPresetRequest]);
+
+  useEffect(() => {
     if (!starLookActive) {
       return;
     }
@@ -160,6 +184,18 @@ export function CameraController() {
       useSimStore.getState().clearStarLookTarget();
     }
   }, [cameraMode, starLookActive]);
+
+  useEffect(() => {
+    if (
+      (cameraMode === "ORBIT" ||
+        cameraMode === "TRITON") &&
+      selectedMoonId &&
+      starLookActive
+    ) {
+      setStarLookActive(false);
+      useSimStore.getState().clearStarLookTarget();
+    }
+  }, [cameraMode, selectedMoonId, starLookActive]);
 
   useEffect(() => {
     hasPrevPosRef.current = false;
@@ -216,6 +252,10 @@ export function CameraController() {
   }, [camera, cameraMode, voyagerOpticalView]);
 
   const handleControlsStart = () => {
+    if (presetActiveRef.current) {
+      presetActiveRef.current = false;
+      useSimStore.getState().clearCameraPresetRequest();
+    }
     const wasTransitioning = isTransitioningRef.current;
     isTransitioningRef.current = false;
     if (!wasTransitioning) {
@@ -269,6 +309,41 @@ export function CameraController() {
             0.004
         ) {
           useSimStore.getState().clearStarLookTarget();
+        }
+        return;
+      }
+
+      if (presetActiveRef.current) {
+        const presetControls = controlsRef.current;
+        if (!presetControls) {
+          return;
+        }
+        presetControls.minDistance = 0.05;
+        presetControls.maxDistance =
+          MINOR_MOON_MAX_DISTANCE;
+        const presetDamping = 1 - Math.exp(-delta * 3.5);
+        camera.position.lerp(
+          _presetPosition,
+          presetDamping,
+        );
+        presetControls.target.lerp(
+          _presetTarget,
+          presetDamping,
+        );
+        presetControls.update();
+        if (
+          camera.position.distanceToSquared(_presetPosition) <
+            0.0009 &&
+          presetControls.target.distanceToSquared(
+            _presetTarget,
+          ) < 0.0001
+        ) {
+          camera.position.copy(_presetPosition);
+          presetControls.target.copy(_presetTarget);
+          presetControls.update();
+          presetActiveRef.current = false;
+          isTransitioningRef.current = false;
+          hasPannedRef.current = false;
         }
         return;
       }
@@ -339,7 +414,7 @@ export function CameraController() {
         }
 
         if (isTransitioningRef.current) {
-          _sunDir.copy(SUN_POSITION).sub(target).normalize();
+          _sunDir.copy(liveSunDirection);
           _sideDir.crossVectors(UP, _sunDir).normalize();
           _offsetDir
             .copy(_sunDir)

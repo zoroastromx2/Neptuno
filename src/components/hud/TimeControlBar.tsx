@@ -3,11 +3,9 @@
 import {
   useEffect,
   useState,
-  type ChangeEvent,
 } from "react";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
-  HISTORICAL_TIME_JUMPS,
   SIM_RATE_PRESETS,
   simClock,
 } from "@/math/simClock";
@@ -22,10 +20,6 @@ const RATE_CHIPS = [
   { value: 31_557_600, label: "1a/s" },
 ] as const;
 
-function pad(value: number): string {
-  return value.toString().padStart(2, "0");
-}
-
 function formatUtc(epochMs: number): string {
   if (!Number.isFinite(epochMs)) {
     return "—";
@@ -38,23 +32,6 @@ function formatUtc(epochMs: number): string {
   } catch {
     return "—";
   }
-}
-
-function toDateTimeLocalValue(epochMs: number): string {
-  const date = new Date(epochMs);
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(
-    date.getUTCDate(),
-  )}T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(
-    date.getUTCSeconds(),
-  )}`;
-}
-
-function parseDateTimeLocalUtc(value: string): number {
-  if (!value) {
-    return Number.NaN;
-  }
-  const withSeconds = value.length === 16 ? `${value}:00` : value;
-  return Date.parse(`${withSeconds}Z`);
 }
 
 function formatRateLabel(
@@ -104,6 +81,9 @@ export function TimeControlBar() {
   const timeWarpVersion = useSimStore(
     (state) => state.timeWarpVersion,
   );
+  const eventsPanelOpen = useSimStore(
+    (state) => state.eventsPanelOpen,
+  );
   const outerMoonSpeedMultiplier = useSimStore(
     (state) => state.outerMoonSpeedMultiplier,
   );
@@ -113,16 +93,14 @@ export function TimeControlBar() {
   const syncToLiveRealTime = useSimStore(
     (state) => state.syncToLiveRealTime,
   );
-  const jumpToEpochMs = useSimStore(
-    (state) => state.jumpToEpochMs,
+  const toggleEventsPanel = useSimStore(
+    (state) => state.toggleEventsPanel,
   );
   const setOuterMoonSpeedMultiplier = useSimStore(
     (state) => state.setOuterMoonSpeedMultiplier,
   );
 
   const [utc, setUtc] = useState("—");
-  const [dateOpen, setDateOpen] = useState(false);
-  const [dateInput, setDateInput] = useState("");
 
   useEffect(() => {
     let last = "";
@@ -141,12 +119,6 @@ export function TimeControlBar() {
   useEffect(() => {
     setUtc(formatUtc(simClock.epochMs));
   }, [timeWarpVersion]);
-
-  useEffect(() => {
-    if (dateOpen) {
-      setDateInput(toDateTimeLocalValue(simClock.epochMs));
-    }
-  }, [dateOpen]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -199,8 +171,6 @@ export function TimeControlBar() {
     isLiveRealTime,
   );
   const isPiloting = cameraMode === "PILOT_PROBE";
-  const parsedDate = parseDateTimeLocalUtc(dateInput);
-  const canJumpToDate = Number.isFinite(parsedDate);
 
   const handlePause = () => {
     const state = useSimStore.getState();
@@ -222,25 +192,11 @@ export function TimeControlBar() {
   const handleLive = () => {
     syncToLiveRealTime();
     cue(1, false, true);
-    setDateOpen(false);
   };
 
-  const handleJump = (epochMs: number) => {
-    jumpToEpochMs(epochMs);
-    const state = useSimStore.getState();
-    cue(state.simRateSecPerSec, state.isPaused, true);
-    setDateOpen(false);
-  };
-
-  const handleDateSubmit = () => {
-    if (!canJumpToDate) {
-      return;
-    }
-    handleJump(parsedDate);
-  };
-
-  const handleDateToggle = () => {
-    setDateOpen((current) => !current);
+  const handleEventsToggle = () => {
+    toggleEventsPanel();
+    neptuneAudio.playUiClick("toggle");
   };
 
   const handleOuterBoost = () => {
@@ -348,13 +304,15 @@ export function TimeControlBar() {
         </button>
         <button
           type="button"
-          className="time-date-toggle"
-          onClick={handleDateToggle}
-          aria-expanded={dateOpen}
+          className={`time-date-toggle ${
+            eventsPanelOpen ? "is-active" : ""
+          }`}
+          onClick={handleEventsToggle}
+          aria-expanded={eventsPanelOpen}
           aria-haspopup="dialog"
-          title="Saltar a una fecha UTC"
+          title="Eventos y efemérides (T)"
         >
-          📅 Fecha
+          ✨ Eventos
         </button>
       </div>
 
@@ -364,60 +322,6 @@ export function TimeControlBar() {
         </div>
       ) : null}
 
-      {dateOpen ? (
-        <div
-          className="time-date-popover glass-panel"
-          role="dialog"
-          aria-label="Saltar a fecha UTC"
-        >
-          <div className="time-date-heading">
-            <span>SALTAR A FECHA · UTC</span>
-            <button
-              type="button"
-              className="time-date-close"
-              onClick={() => setDateOpen(false)}
-              aria-label="Cerrar selector de fecha"
-            >
-              ×
-            </button>
-          </div>
-          <div className="time-date-row">
-            <input
-              type="datetime-local"
-              step={1}
-              value={dateInput}
-              onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                setDateInput(event.currentTarget.value)
-              }
-              aria-label="Fecha y hora UTC"
-            />
-            <button
-              type="button"
-              onClick={handleDateSubmit}
-              disabled={!canJumpToDate}
-            >
-              Ir a fecha
-            </button>
-          </div>
-          <div className="time-date-presets">
-            <button
-              type="button"
-              onClick={handleLive}
-            >
-              Ahora (UTC)
-            </button>
-            {HISTORICAL_TIME_JUMPS.map((preset) => (
-              <button
-                type="button"
-                key={preset.id}
-                onClick={() => handleJump(preset.epochMs)}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }

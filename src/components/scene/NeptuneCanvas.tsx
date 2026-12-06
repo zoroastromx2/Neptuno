@@ -11,7 +11,6 @@ import { WebGPURenderer } from "three/webgpu";
 import {
   NEPTUNE_AXIAL_TILT_RAD,
   NEPTUNE_GROUP_QUATERNION,
-  SUN_POSITION,
 } from "@/math/neptuneConstants";
 import { Neptune } from "./Neptune";
 import { NeptuneMoonSystem } from "./NeptuneMoonSystem";
@@ -25,18 +24,13 @@ import { WebGPUPostProcessing } from "./WebGPUPostProcessing";
 import { PhotoCapture } from "./PhotoCapture";
 import { RenderDiagnosticsProbe } from "./RenderDiagnosticsProbe";
 import { SimulationClockDriver } from "./SimulationClockDriver";
+import { SolarLight } from "./SolarLight";
 import { useSceneSystem } from "./SceneContext";
 import { useSimStore } from "@/store/useSimStore";
 import { PlanetaryColliders } from "../physics/PlanetaryColliders";
 import { RingBouldersPhysics } from "../physics/RingBouldersPhysics";
 import { ReconProbePhysics } from "../physics/ReconProbePhysics";
 import { PhysicsDiagnosticsProbe } from "../physics/PhysicsDiagnosticsProbe";
-
-const SUN_LIGHT_POSITION: [number, number, number] = [
-  SUN_POSITION.x,
-  SUN_POSITION.y,
-  SUN_POSITION.z,
-];
 
 export function NeptuneCanvas() {
   const { neptuneGroupRef } = useSceneSystem();
@@ -87,11 +81,7 @@ export function NeptuneCanvas() {
     >
       <color attach="background" args={["#01030a"]} />
       <ambientLight intensity={0.05} color="#8bb8de" />
-      <directionalLight
-        position={SUN_LIGHT_POSITION}
-        intensity={1.85}
-        color="#e8f3ff"
-      />
+      <SolarLight />
       <SunAndStars />
       <CelestialNavOverlay />
       <RenderDiagnosticsProbe />

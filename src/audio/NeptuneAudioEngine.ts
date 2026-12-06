@@ -467,6 +467,53 @@ export class NeptuneAudioEngine {
     }
   }
 
+  public playEphemerisCue(
+    kind: "epoch" | "eclipse",
+  ): void {
+    if (!this.ctx || !this.compressor || !this.enabled) return;
+    const ctx = this.ctx;
+    const compressor = this.compressor;
+    const now = ctx.currentTime;
+    const frequencies =
+      kind === "epoch" ? [523.25, 783.99] : [330, 495];
+
+    for (
+      let index = 0;
+      index < frequencies.length;
+      index += 1
+    ) {
+      const when =
+        now +
+        (kind === "epoch" ? index * 0.085 : index * 0.018);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = kind === "epoch" ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(frequencies[index], when);
+      if (kind === "eclipse") {
+        osc.detune.value = index === 0 ? -5 : 6;
+      }
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(
+        kind === "epoch" ? 0.055 : 0.042,
+        when + 0.012,
+      );
+      gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        when + (kind === "epoch" ? 0.22 : 0.34),
+      );
+      osc.connect(gain);
+      gain.connect(compressor);
+      osc.start(when);
+      osc.stop(
+        when + (kind === "epoch" ? 0.24 : 0.36),
+      );
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
+    }
+  }
+
   public playTimeWarpCue(
     rateSecPerSec: number,
     isPaused: boolean,

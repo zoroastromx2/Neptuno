@@ -41,6 +41,7 @@ import {
 } from "@/math/keplerSolver";
 import { NEPTUNE_GROUP_QUATERNION } from "@/math/neptuneConstants";
 import { simClock } from "@/math/simClock";
+import { liveSunDirection } from "@/math/neptuneSeasons";
 import { createMinorMoonMaterial } from "@/shaders/tsl/createMinorMoonMaterial";
 import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
@@ -118,7 +119,10 @@ export function NeptuneMoonSystem() {
   const { moonPositions, tritonPosition } = useSceneSystem();
 
   const geometry = useMemo(createPotatoGeometry, []);
-  const { material } = useMemo(() => createMinorMoonMaterial(), []);
+  const { material, uSunDirection: moonSunDirection } = useMemo(
+    () => createMinorMoonMaterial(),
+    [],
+  );
   const instancedArgs = useMemo<[BufferGeometry, Material, number]>(
     () => [geometry, material, MINOR_NEPTUNE_MOONS.length],
     [geometry, material],
@@ -299,6 +303,7 @@ export function NeptuneMoonSystem() {
   }, [orbitLines, selectedMoonId]);
 
   useFrame(() => {
+    moonSunDirection.value.copy(liveSunDirection);
     updateSystem();
   });
 

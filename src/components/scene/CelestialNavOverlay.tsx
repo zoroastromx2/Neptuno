@@ -35,8 +35,8 @@ import {
   NEPTUNE_GROUP_QUATERNION,
   NEPTUNE_POLAR_RADIUS_WORLD,
   NEPTUNE_RADIUS_WORLD,
-  SUN_POSITION,
 } from "@/math/neptuneConstants";
+import { liveSunDirection } from "@/math/neptuneSeasons";
 import {
   eclipticLonLatToDir,
   galacticLonLatToDir,
@@ -412,9 +412,7 @@ export function CelestialNavOverlay() {
       ? getVoyagerPosition(store.voyagerProgress, scratch.origin)
       : scratch.origin.copy(camera.position);
     scratch.sunDir
-      .copy(SUN_POSITION)
-      .sub(origin)
-      .normalize();
+      .copy(liveSunDirection);
     scratch.localOrigin
       .copy(origin)
       .applyQuaternion(NEPTUNE_INV_QUAT);

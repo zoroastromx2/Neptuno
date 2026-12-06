@@ -14,17 +14,26 @@ import {
   negate,
   normalLocal,
   normalWorld,
+  normalize,
   oneMinus,
   positionLocal,
   positionWorld,
   pow,
+  rotate,
   smoothstep,
+  sqrt,
+  step,
   texture,
   transformNormalToView,
   uniform,
   vec3,
 } from "three/tsl";
-import { SUN_DIRECTION } from "@/math/neptuneConstants";
+import {
+  NEPTUNE_AXIAL_TILT_RAD,
+  NEPTUNE_POLAR_RADIUS_WORLD,
+  NEPTUNE_RADIUS_WORLD,
+  SUN_DIRECTION,
+} from "@/math/neptuneConstants";
 
 export function createTritonMaterial(surfaceMap: Texture) {
   const uSunDirection = uniform(SUN_DIRECTION.clone());
@@ -83,7 +92,44 @@ export function createTritonMaterial(surfaceMap: Texture) {
     .mul(nightSide)
     .mul(float(0.24).add(southCap.mul(0.5)));
 
-  material.colorNode = iceWithCap;
+  const localTritonPosition = rotate(
+    positionWorld,
+    vec3(0, 0, negate(NEPTUNE_AXIAL_TILT_RAD)),
+  );
+  const localSun = normalize(
+    rotate(
+      uSunDirection.normalize(),
+      vec3(0, 0, negate(NEPTUNE_AXIAL_TILT_RAD)),
+    ),
+  );
+  const invRadii = vec3(
+    float(1).div(NEPTUNE_RADIUS_WORLD),
+    float(1).div(NEPTUNE_POLAR_RADIUS_WORLD),
+    float(1).div(NEPTUNE_RADIUS_WORLD),
+  );
+  const scaledTriton = localTritonPosition.mul(invRadii);
+  const scaledSun = normalize(localSun.mul(invRadii));
+  const sunProjection = dot(scaledTriton, scaledSun);
+  const behindNeptune = step(0, sunProjection.negate());
+  const closestNeptuneDistance = sqrt(
+    max(
+      dot(scaledTriton, scaledTriton).sub(
+        sunProjection.mul(sunProjection),
+      ),
+      0,
+    ),
+  );
+  const neptuneShadow = mix(
+    float(1),
+    smoothstep(
+      0.975,
+      1.025,
+      closestNeptuneDistance,
+    ),
+    behindNeptune,
+  );
+
+  material.colorNode = iceWithCap.mul(neptuneShadow);
   material.roughnessNode = float(0.72)
     .sub(southCap.mul(0.14))
     .add(abs(cantaloupeCells).mul(0.04));

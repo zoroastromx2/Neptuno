@@ -3,13 +3,16 @@
 import { useMemo, useRef } from "react";
 import type { RapierRigidBody } from "@react-three/rapier";
 import { Group, Vector3, type Object3D } from "three";
-import { getTritonOrbitPosition } from "@/math/neptuneConstants";
+import { computeTritonPosition3D } from "@/math/neptuneConstants";
 import { MINOR_NEPTUNE_MOONS } from "@/data/neptuneMoonsCatalog";
 import { SceneSystemProvider, type SceneSystemRefs } from "./SceneContext";
 import { NeptuneCanvas } from "./NeptuneCanvas";
 
 export default function NeptuneExperience() {
-  const initialTritonPosition = useMemo(() => getTritonOrbitPosition(0), []);
+  const initialTritonPosition = useMemo(
+    () => computeTritonPosition3D(0),
+    [],
+  );
   const tritonPosition = useRef<Vector3>(initialTritonPosition);
   const tritonGroupRef = useRef<Group | null>(null);
   const moonPositions = useRef(

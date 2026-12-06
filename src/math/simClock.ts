@@ -39,12 +39,6 @@ export const SIM_RATE_PRESETS: readonly SimRatePreset[] = [
   { value: 31_557_600, label: "1 año/s" },
 ] as const;
 
-export const TIME_JUMP_EPOCHS = {
-  voyager1989: Date.UTC(1989, 7, 25, 3, 56, 0),
-  neptuneDiscovery: Date.UTC(1846, 8, 23, 23, 0, 0),
-  j2000: J2000_EPOCH_MS,
-} as const;
-
 export const VOYAGER_FLYBY_START_EPOCH_MS = Date.UTC(
   1989,
   7,
@@ -53,27 +47,3 @@ export const VOYAGER_FLYBY_START_EPOCH_MS = Date.UTC(
   0,
   0,
 );
-
-export interface TimeJumpPreset {
-  id: string;
-  label: string;
-  epochMs: number;
-}
-
-export const HISTORICAL_TIME_JUMPS: readonly TimeJumpPreset[] = [
-  {
-    id: "voyager1989",
-    label: "Voyager 2 · Periapsis 1989",
-    epochMs: TIME_JUMP_EPOCHS.voyager1989,
-  },
-  {
-    id: "neptuneDiscovery",
-    label: "Descubrimiento · 1846",
-    epochMs: TIME_JUMP_EPOCHS.neptuneDiscovery,
-  },
-  {
-    id: "j2000",
-    label: "Época J2000",
-    epochMs: TIME_JUMP_EPOCHS.j2000,
-  },
-] as const;

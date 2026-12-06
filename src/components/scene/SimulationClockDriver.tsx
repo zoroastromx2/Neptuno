@@ -5,6 +5,10 @@ import { useFrame } from "@react-three/fiber";
 import { getVoyagerMissionMinutes } from "@/data/voyager1989Mission";
 import { updateResonanceClock } from "@/math/resonanceClock";
 import {
+  computeNeptuneSunDirection,
+  liveSunDirection,
+} from "@/math/neptuneSeasons";
+import {
   MS_PER_DAY,
   VOYAGER_FLYBY_START_EPOCH_MS,
   setSimClockEpoch,
@@ -72,6 +76,10 @@ export function SimulationClockDriver() {
     }
 
     updateResonanceClock(simClock.daysSinceJ2000);
+    computeNeptuneSunDirection(
+      simClock.daysSinceJ2000,
+      liveSunDirection,
+    );
     uSimShaderTime.value = simClock.shaderTimeSec;
   }, -10);
 

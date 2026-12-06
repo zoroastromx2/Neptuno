@@ -23,6 +23,7 @@ import {
 } from "@/store/useSimStore";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { CelestialNavPanel } from "./CelestialNavPanel";
+import { EventsEphemerisPanel } from "./EventsEphemerisPanel";
 import { MoonCatalogPanel } from "./MoonCatalogPanel";
 import { ProbeNavOverlay } from "./ProbeNavOverlay";
 import { TimeControlBar } from "./TimeControlBar";
@@ -650,6 +651,7 @@ export function NeptuneHUD() {
 
       <DiagnosticsPanel />
       <MoonCatalogPanel />
+      <EventsEphemerisPanel />
       {showGuideStars ? <CelestialNavPanel /> : null}
       {cameraMode !== "VOYAGER_1989" ? <TimeControlBar /> : null}
     </div>

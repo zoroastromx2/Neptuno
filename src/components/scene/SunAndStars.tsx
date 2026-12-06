@@ -6,6 +6,7 @@ import {
   Group,
   InstancedMesh,
   MathUtils,
+  Mesh,
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
@@ -17,9 +18,9 @@ import {
   NEPTUNE_GROUP_QUATERNION,
   NEPTUNE_POLAR_RADIUS_WORLD,
   NEPTUNE_RADIUS_WORLD,
-  SUN_DIRECTION,
   TRITON_RADIUS_WORLD,
 } from "@/math/neptuneConstants";
+import { liveSunDirection } from "@/math/neptuneSeasons";
 import { createGalacticSkyMaterial } from "@/shaders/tsl/createGalacticSkyMaterial";
 import { createSpectralStarMaterial } from "@/shaders/tsl/createSpectralStarMaterial";
 import { createDistantSunMaterial } from "@/shaders/tsl/createDistantSunMaterial";
@@ -36,6 +37,7 @@ const NEPTUNE_INV_QUAT = NEPTUNE_GROUP_QUATERNION.clone().invert();
 const sunWorldPosScratch = new Vector3();
 const sunNdcScratch = new Vector3();
 const camForwardScratch = new Vector3();
+const SUN_FORWARD = new Vector3(0, 0, 1);
 
 export function SunAndStars() {
   const camera = useThree(
@@ -44,6 +46,7 @@ export function SunAndStars() {
   const tritonPosition = useSceneSystem().tritonPosition;
   const groupRef = useRef<Group>(null);
   const starMeshRef = useRef<InstancedMesh>(null);
+  const sunMeshRef = useRef<Mesh>(null);
   const exposureRef = useRef(1);
   const fovScaleRef = useRef(1);
   const zodiacalRef = useRef(1);
@@ -71,25 +74,14 @@ export function SunAndStars() {
     };
   }, [camera.far]);
 
-  const sunPosition = useMemo(
-    () => SUN_DIRECTION.clone().multiplyScalar(radii.sun),
-    [radii.sun],
-  );
-  const sunQuaternion = useMemo(
-    () =>
-      new Quaternion().setFromUnitVectors(
-        new Vector3(0, 0, 1),
-        SUN_DIRECTION.clone().negate(),
-      ),
-    [],
-  );
-
   const scratch = useMemo(
     () => ({
       cameraDir: new Vector3(),
       localOrigin: new Vector3(),
       localSunDir: new Vector3(),
       tritonDelta: new Vector3(),
+      sunBackDirection: new Vector3(),
+      sunQuaternion: new Quaternion(),
     }),
     [],
   );
@@ -120,13 +112,31 @@ export function SunAndStars() {
     }
 
     group.position.copy(camera.position);
+    if (sunMeshRef.current) {
+      sunMeshRef.current.position
+        .copy(liveSunDirection)
+        .multiplyScalar(radii.sun);
+      scratch.sunBackDirection
+        .copy(liveSunDirection)
+        .negate();
+      scratch.sunQuaternion.setFromUnitVectors(
+        SUN_FORWARD,
+        scratch.sunBackDirection,
+      );
+      sunMeshRef.current.quaternion.copy(
+        scratch.sunQuaternion,
+      );
+    }
+    skyBundle.uniforms.uSunDirection.value.copy(
+      liveSunDirection,
+    );
     camera.getWorldDirection(camForwardScratch);
 
     scratch.localOrigin
       .copy(camera.position)
       .applyQuaternion(NEPTUNE_INV_QUAT);
     scratch.localSunDir
-      .copy(SUN_DIRECTION)
+      .copy(liveSunDirection)
       .applyQuaternion(NEPTUNE_INV_QUAT);
     scratch.localOrigin.set(
       scratch.localOrigin.x / NEPTUNE_RADIUS_WORLD,
@@ -158,7 +168,9 @@ export function SunAndStars() {
     scratch.tritonDelta
       .copy(tritonPosition.current)
       .sub(camera.position);
-    const tritonAlong = scratch.tritonDelta.dot(SUN_DIRECTION);
+    const tritonAlong = scratch.tritonDelta.dot(
+      liveSunDirection,
+    );
     const tritonVisibility =
       tritonAlong > 0
         ? MathUtils.smoothstep(
@@ -189,16 +201,16 @@ export function SunAndStars() {
     camera.updateMatrixWorld();
     sunWorldPosScratch
       .copy(camera.position)
-      .addScaledVector(SUN_DIRECTION, 1000.0);
+      .addScaledVector(liveSunDirection, 1000.0);
     sunNdcScratch.copy(sunWorldPosScratch).project(camera);
     sunFlareState.screenX = sunNdcScratch.x * 0.5 + 0.5;
     sunFlareState.screenY = 0.5 - sunNdcScratch.y * 0.5;
     sunFlareState.inFrontOfCamera =
-      camForwardScratch.dot(SUN_DIRECTION) > 0.02 ? 1 : 0;
+      camForwardScratch.dot(liveSunDirection) > 0.02 ? 1 : 0;
 
     const sunGlare =
       Math.pow(
-        Math.max(0, camForwardScratch.dot(SUN_DIRECTION)),
+        Math.max(0, camForwardScratch.dot(liveSunDirection)),
         3,
       ) * sunVisibility;
     const distance = Math.max(
@@ -219,7 +231,7 @@ export function SunAndStars() {
     );
     scratch.cameraDir.copy(camera.position).normalize();
     const daySide = MathUtils.smoothstep(
-      scratch.cameraDir.dot(SUN_DIRECTION),
+      scratch.cameraDir.dot(liveSunDirection),
       -0.15,
       0.55,
     );
@@ -282,10 +294,9 @@ export function SunAndStars() {
         renderOrder={2}
       />
       <mesh
+        ref={sunMeshRef}
         geometry={sunGeometry}
         material={sunBundle.material}
-        position={sunPosition}
-        quaternion={sunQuaternion}
         scale={radii.sunQuad}
         frustumCulled={false}
         renderOrder={3}

@@ -17,6 +17,7 @@ import {
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import { simClock } from "@/math/simClock";
 import { TRITON_RADIUS_WORLD } from "@/math/neptuneConstants";
+import { liveSunDirection } from "@/math/neptuneSeasons";
 import { createTritonMaterial } from "@/shaders/tsl/createTritonMaterial";
 import { assetPath } from "@/lib/assetPath";
 import { useSimStore } from "@/store/useSimStore";
@@ -77,7 +78,7 @@ export function Triton() {
   const showOuterMoons = useSimStore((state) => state.showOuterMoons);
   const selectMoon = useSimStore((state) => state.selectMoon);
   const { geometry, surfaceMap } = useTritonModel();
-  const { material } = useMemo(
+  const { material, uSunDirection } = useMemo(
     () => createTritonMaterial(surfaceMap),
     [surfaceMap],
   );
@@ -100,6 +101,7 @@ export function Triton() {
     }
     tritonGroupRef.current.position.copy(tritonPosition.current);
     tritonGroupRef.current.rotation.y = simClock.shaderTimeSec * 0.006;
+    uSunDirection.value.copy(liveSunDirection);
   });
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {

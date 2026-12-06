@@ -141,6 +141,10 @@ const TRITON_ORBIT_QUATERNION = new Quaternion()
   .setFromAxisAngle(new Vector3(1, 0, 0), TRITON_ORBIT_INCLINATION_RAD)
   .premultiply(NEPTUNE_GROUP_QUATERNION);
 
+export const TRITON_ORBIT_NORMAL = new Vector3(0, 1, 0)
+  .applyQuaternion(TRITON_ORBIT_QUATERNION)
+  .normalize();
+
 export function getTritonOrbitPosition(
   elapsedSimSeconds: number,
   target = new Vector3(),
@@ -157,6 +161,16 @@ export function getTritonOrbitPositionFromDays(
 ): Vector3 {
   return getTritonOrbitPosition(
     (daysSinceJ2000 * 86_400) / SIM_ORBIT_BOOST,
+    target,
+  );
+}
+
+export function computeTritonPosition3D(
+  daysSinceJ2000: number,
+  target = new Vector3(),
+): Vector3 {
+  return getTritonOrbitPositionFromDays(
+    daysSinceJ2000,
     target,
   );
 }

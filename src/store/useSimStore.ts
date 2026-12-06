@@ -1,19 +1,40 @@
 import { create } from "zustand";
 import { Vector3 } from "three";
+import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
   BRIGHT_STARS_BY_ID,
   equatorialToEclipticDir,
 } from "@/data/brightStarsCatalog";
 import {
+  getNeptuneEphemerisEventById,
+} from "@/data/neptuneEvents";
+import {
   VOYAGER_BASE_SPEED,
   VOYAGER_MILESTONES,
 } from "@/data/voyager1989Mission";
 import {
+  buildEphemerisCameraPreset,
+  buildTritonShadowCameraPreset,
+  type CameraPresetRequest,
+} from "@/math/ephemerisCamera";
+import {
   SIM_RATE_PRESETS,
   setSimClockEpoch,
+  simClock,
 } from "@/math/simClock";
+import {
+  findTritonEvent,
+  type TritonEclipseEvent,
+  type TritonEventKind,
+} from "@/math/tritonEventFinder";
 
 const lookAtScratch = new Vector3();
+let cameraPresetSequence = 0;
+
+function nextCameraPresetVersion(): number {
+  cameraPresetSequence += 1;
+  return cameraPresetSequence;
+}
 const GRID_MODE_CYCLE: Record<
   CelestialGridMode,
   CelestialGridMode
@@ -105,6 +126,10 @@ interface SimState {
   showRings: boolean;
   showRingBoulders: boolean;
   layersPanelOpen: boolean;
+  eventsPanelOpen: boolean;
+  activeEphemerisId: string | null;
+  lastFoundTritonEvent: TritonEclipseEvent | null;
+  cameraPresetRequest: CameraPresetRequest | null;
   selectedMoonId: string | null;
   outerMoonSpeedMultiplier: number;
   diagnosticsOpen: boolean;
@@ -150,6 +175,14 @@ interface SimState {
   toggleRings: () => void;
   toggleRingBoulders: () => void;
   toggleLayersPanel: () => void;
+  toggleEventsPanel: () => void;
+  jumpToEphemerisEvent: (eventId: string) => void;
+  searchAndJumpTritonEvent: (
+    kind: TritonEventKind,
+    direction: 1 | -1,
+  ) => void;
+  reframeLastTritonEvent: () => void;
+  clearCameraPresetRequest: () => void;
   applyLayerPreset: (preset: LayerPreset) => void;
   selectMoon: (id: string | null) => void;
   clearMoonFocus: () => void;
@@ -221,6 +254,10 @@ export const useSimStore = create<SimState>((set) => ({
   showRings: true,
   showRingBoulders: true,
   layersPanelOpen: false,
+  eventsPanelOpen: false,
+  activeEphemerisId: null,
+  lastFoundTritonEvent: null,
+  cameraPresetRequest: null,
   selectedMoonId: null,
   outerMoonSpeedMultiplier: 1,
   diagnosticsOpen: false,
@@ -253,6 +290,7 @@ export const useSimStore = create<SimState>((set) => ({
           cameraMode,
           selectedMoonId: null,
           voyagerOpticalView: false,
+          cameraPresetRequest: null,
           simRateSecPerSec: 1,
           isLiveRealTime: false,
           isPaused: false,
@@ -269,6 +307,7 @@ export const useSimStore = create<SimState>((set) => ({
           voyagerOpticalView: false,
           activeMilestoneId: "approach",
           selectedMoonId: null,
+          cameraPresetRequest: null,
         };
       }
       if (cameraMode === "TRITON") {
@@ -276,11 +315,13 @@ export const useSimStore = create<SimState>((set) => ({
           cameraMode,
           selectedMoonId: "triton",
           voyagerOpticalView: false,
+          cameraPresetRequest: null,
         };
       }
       return {
         cameraMode,
         selectedMoonId: null,
+        cameraPresetRequest: null,
         ...(cameraMode === "ORBIT"
           ? { voyagerOpticalView: false }
           : {}),
@@ -335,6 +376,9 @@ export const useSimStore = create<SimState>((set) => ({
       return {
         isLiveRealTime: false,
         timeWarpVersion: state.timeWarpVersion + 1,
+        activeEphemerisId: null,
+        lastFoundTritonEvent: null,
+        cameraPresetRequest: null,
       };
     }),
   setOuterMoonSpeedMultiplier: (outerMoonSpeedMultiplier) =>
@@ -425,6 +469,108 @@ export const useSimStore = create<SimState>((set) => ({
     set((state) => ({
       layersPanelOpen: !state.layersPanelOpen,
     })),
+  toggleEventsPanel: () =>
+    set((state) => ({
+      eventsPanelOpen: !state.eventsPanelOpen,
+    })),
+  jumpToEphemerisEvent: (eventId) => {
+    const event = getNeptuneEphemerisEventById(eventId);
+    if (!event) {
+      return;
+    }
+    const preset = buildEphemerisCameraPreset(
+      event,
+      nextCameraPresetVersion(),
+    );
+    setSimClockEpoch(event.epochMs);
+    set((state) => ({
+      cameraMode: "ORBIT",
+      selectedMoonId: null,
+      voyagerOpticalView: false,
+      isLiveRealTime: false,
+      isPaused: false,
+      simRateSecPerSec: event.recommendedRate,
+      timeWarpVersion: state.timeWarpVersion + 1,
+      activeEphemerisId: event.id,
+      lastFoundTritonEvent: null,
+      cameraPresetRequest: preset,
+      colorPalette: event.paletteHint ?? state.colorPalette,
+      starLookTargetDir: null,
+      showRings: event.showRings ?? state.showRings,
+      showMethaneCirrus:
+        event.showMethaneCirrus ?? state.showMethaneCirrus,
+      showInnerMoons:
+        event.showInnerMoons ?? state.showInnerMoons,
+    }));
+    neptuneAudio.playEphemerisCue("epoch");
+  },
+  searchAndJumpTritonEvent: (kind, direction) => {
+    const event = findTritonEvent(
+      simClock.daysSinceJ2000,
+      kind,
+      direction,
+    );
+    if (!event) {
+      return;
+    }
+    const isTransit = kind === "TRANSIT_SHADOW";
+    const targetEpochMs = isTransit
+      ? event.midEpochMs - 10 * 60_000
+      : event.startEpochMs + 2 * 60_000;
+    const preset = isTransit
+      ? buildTritonShadowCameraPreset(
+          event,
+          nextCameraPresetVersion(),
+        )
+      : null;
+    setSimClockEpoch(targetEpochMs);
+    set((state) => ({
+      cameraMode: "ORBIT",
+      selectedMoonId: isTransit ? null : "triton",
+      voyagerOpticalView: false,
+      isLiveRealTime: false,
+      isPaused: false,
+      simRateSecPerSec: isTransit ? 300 : 180,
+      timeWarpVersion: state.timeWarpVersion + 1,
+      activeEphemerisId: null,
+      lastFoundTritonEvent: event,
+      cameraPresetRequest: preset,
+      eventsPanelOpen: false,
+      starLookTargetDir: null,
+      showOuterMoons: true,
+      showMethaneCirrus: true,
+    }));
+    neptuneAudio.playEphemerisCue("eclipse");
+  },
+  reframeLastTritonEvent: () => {
+    set((state) => {
+      const event = state.lastFoundTritonEvent;
+      if (!event) {
+        return {};
+      }
+      if (event.kind === "TRANSIT_SHADOW") {
+        return {
+          cameraMode: "ORBIT" as const,
+          selectedMoonId: null,
+          voyagerOpticalView: false,
+          cameraPresetRequest: buildTritonShadowCameraPreset(
+            event,
+            nextCameraPresetVersion(),
+          ),
+          eventsPanelOpen: false,
+        };
+      }
+      return {
+        cameraMode: "ORBIT" as const,
+        selectedMoonId: "triton",
+        voyagerOpticalView: false,
+        cameraPresetRequest: null,
+        eventsPanelOpen: false,
+      };
+    });
+  },
+  clearCameraPresetRequest: () =>
+    set({ cameraPresetRequest: null }),
   applyLayerPreset: (preset) =>
     set(() => {
       if (preset === "SCIENTIFIC") {
@@ -487,10 +633,12 @@ export const useSimStore = create<SimState>((set) => ({
             selectedMoonId: id,
             cameraMode: "ORBIT",
             voyagerOpticalView: false,
+            cameraPresetRequest: null,
           }
         : {
             selectedMoonId: null,
             cameraMode: "ORBIT",
+            cameraPresetRequest: null,
           },
     ),
   clearMoonFocus: () =>
@@ -498,6 +646,7 @@ export const useSimStore = create<SimState>((set) => ({
       selectedMoonId: null,
       cameraMode: "ORBIT",
       voyagerOpticalView: false,
+      cameraPresetRequest: null,
     }),
   toggleDiagnostics: () =>
     set((state) => ({

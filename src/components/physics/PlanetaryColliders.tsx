@@ -11,8 +11,7 @@ import { Quaternion, Vector3 } from "three";
 import {
   NEPTUNE_POLAR_RADIUS_WORLD,
   TRITON_RADIUS_WORLD,
-  getTritonOrbitPosition,
-  getTritonOrbitPositionFromDays,
+  computeTritonPosition3D,
 } from "@/math/neptuneConstants";
 import { getVoyagerTritonPosition } from "@/data/voyager1989Mission";
 import { useSimStore } from "@/store/useSimStore";
@@ -23,7 +22,7 @@ export function PlanetaryColliders() {
   const tritonBodyRef = useRef<RapierRigidBody>(null);
   const { tritonPosition } = useSceneSystem();
   const initialTritonPosition = useMemo(
-    () => getTritonOrbitPosition(0),
+    () => computeTritonPosition3D(0),
     [],
   );
   const scratchPosition = useMemo(() => new Vector3(), []);
@@ -40,7 +39,7 @@ export function PlanetaryColliders() {
         scratchPosition,
       );
     } else {
-      getTritonOrbitPositionFromDays(
+      computeTritonPosition3D(
         simClock.daysSinceJ2000,
         scratchPosition,
       );

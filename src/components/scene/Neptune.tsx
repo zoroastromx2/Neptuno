@@ -21,8 +21,8 @@ import {
   NEPTUNE_POLAR_RADIUS_WORLD,
   NEPTUNE_RADIUS_WORLD,
   NEPTUNE_ROTATION_PERIOD_S,
-  SUN_DIRECTION,
 } from "@/math/neptuneConstants";
+import { liveSunDirection } from "@/math/neptuneSeasons";
 import { MS_PER_DAY, simClock } from "@/math/simClock";
 import { createNeptuneCirrusMaterial } from "@/shaders/tsl/createNeptuneCirrusMaterial";
 import { createNeptuneMaterial } from "@/shaders/tsl/createNeptuneMaterial";
@@ -120,6 +120,7 @@ export function Neptune() {
   const {
     material,
     uColorMode,
+    uSunDirection,
     uTritonPosition,
     uAuroraVisibility,
     uLocalSunDir,
@@ -137,6 +138,7 @@ export function Neptune() {
     cirrusBundle;
   const {
     uColorMode: cirrusColorMode,
+    uSunDirection: cirrusSunDirection,
     uCirrusVisibility: cirrusVisibility,
     uTritonPos: cirrusTritonPos,
   } = cirrusUniforms;
@@ -166,6 +168,8 @@ export function Neptune() {
       colorPalette === "TRUE_COLOR" ? 0 : 1;
     uTritonPosition.value.copy(tritonPosition.current);
     cirrusTritonPos.value.copy(tritonPosition.current);
+    uSunDirection.value.copy(liveSunDirection);
+    cirrusSunDirection.value.copy(liveSunDirection);
     uSimShaderTime.value = simClock.shaderTimeSec;
 
     const state = useSimStore.getState();
@@ -208,7 +212,7 @@ export function Neptune() {
       .premultiply(NEPTUNE_GROUP_QUATERNION);
     _invBodyQuat.copy(_bodyQuat).invert();
     _localSunDir
-      .copy(SUN_DIRECTION)
+      .copy(liveSunDirection)
       .applyQuaternion(_invBodyQuat)
       .normalize();
     uLocalSunDir.value.copy(_localSunDir);

@@ -10,9 +10,9 @@ import {
 } from "three";
 import {
   NEPTUNE_RADIUS_WORLD,
-  SUN_DIRECTION,
 } from "@/math/neptuneConstants";
 import { resonanceClock } from "@/math/resonanceClock";
+import { liveSunDirection } from "@/math/neptuneSeasons";
 import { createNeptuneRingsMaterial } from "@/shaders/tsl/createNeptuneRingsMaterial";
 import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
@@ -76,10 +76,13 @@ export function NeptuneRings() {
       ringsRef.current.visible =
         ringVisibilityRef.current > 0.004;
     }
-    uSunDirection.value.copy(SUN_DIRECTION);
+    uSunDirection.value.copy(liveSunDirection);
     uArcPhaseRad.value = resonanceClock.arcPhaseRad;
     _invQuat.copy(neptuneGroup.quaternion).invert();
-    _localSun.copy(SUN_DIRECTION).applyQuaternion(_invQuat).normalize();
+    _localSun
+      .copy(liveSunDirection)
+      .applyQuaternion(_invQuat)
+      .normalize();
     uLocalSunDir.value.copy(_localSun);
   });
 
