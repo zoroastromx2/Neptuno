@@ -53,6 +53,9 @@ export const VisualLayersPanel = memo(
     const showAuroras = useSimStore(
       (state) => state.showAuroras,
     );
+    const showMethaneCirrus = useSimStore(
+      (state) => state.showMethaneCirrus,
+    );
     const showRings = useSimStore((state) => state.showRings);
     const showRingBoulders = useSimStore(
       (state) => state.showRingBoulders,
@@ -90,6 +93,9 @@ export const VisualLayersPanel = memo(
 
     const toggleAuroras = useSimStore(
       (state) => state.toggleAuroras,
+    );
+    const toggleMethaneCirrus = useSimStore(
+      (state) => state.toggleMethaneCirrus,
     );
     const toggleRings = useSimStore(
       (state) => state.toggleRings,
@@ -130,6 +136,7 @@ export const VisualLayersPanel = memo(
 
     const activeCount =
       Number(showAuroras) +
+      Number(showMethaneCirrus) +
       Number(showRings) +
       Number(showRingBoulders) +
       Number(showResonanceOverlay) +
@@ -171,7 +178,7 @@ export const VisualLayersPanel = memo(
           <span>CAPAS VISUALES</span>
           <span className="visual-layers-meta">
             <span className="visual-layers-count">
-              {activeCount}/13
+              {activeCount}/14
             </span>
             <span className="visual-layers-hotkey">[L]</span>
             <span className="visual-layers-chevron">
@@ -220,6 +227,19 @@ export const VisualLayersPanel = memo(
                   }}
                 >
                   Auroras 47°
+                </button>
+                <button
+                  type="button"
+                  className={`visual-layer-chip ${
+                    showMethaneCirrus ? "is-active" : ""
+                  }`}
+                  aria-pressed={showMethaneCirrus}
+                  onClick={() => {
+                    playToggle();
+                    toggleMethaneCirrus();
+                  }}
+                >
+                  Cirros Metano
                 </button>
                 <button
                   type="button"

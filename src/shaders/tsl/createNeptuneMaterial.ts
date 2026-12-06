@@ -9,6 +9,7 @@ import {
   mix,
   normalWorld,
   oneMinus,
+  positionLocal,
   positionWorld,
   pow,
   smoothstep,
@@ -17,8 +18,13 @@ import {
   uniform,
   vec3,
 } from "three/tsl";
-import { TRITON_RADIUS_WORLD } from "@/math/neptuneConstants";
+import {
+  SUN_DIRECTION,
+  TRITON_RADIUS_WORLD,
+} from "@/math/neptuneConstants";
 import { createNeptuneAuroraNode } from "./neptuneAuroraNode";
+import { evaluateMethaneCirrus } from "./neptuneCirrusField";
+import { uSimShaderTime } from "./simTimeUniform";
 
 export function createNeptuneMaterial(
   tritonPosition: Vector3,
@@ -26,7 +32,9 @@ export function createNeptuneMaterial(
 ) {
   const material = new MeshStandardNodeMaterial();
   const uColorMode = uniform(0);
-  const uSunDirection = uniform(new Vector3(1, 0.16, 0.42).normalize());
+  const uSunDirection = uniform(SUN_DIRECTION.clone());
+  const uLocalSunDir = uniform(SUN_DIRECTION.clone());
+  const uCirrusVisibility = uniform(1);
   const uTritonPosition = uniform(tritonPosition.clone());
   const uTritonRadius = uniform(TRITON_RADIUS_WORLD);
 
@@ -56,6 +64,11 @@ export function createNeptuneMaterial(
   const fresnel = pow(oneMinus(facing), 3.1);
   const sunFacing = dot(worldNormal, uSunDirection.normalize());
   const rimSunlight = smoothstep(-0.24, 0.62, sunFacing);
+  const cirrusSunlitMask = smoothstep(
+    -0.04,
+    0.28,
+    sunFacing,
+  );
   const limbColor = mix(
     vec3(0.025, 0.045, 0.18),
     vec3(0.23, 0.74, 1.0),
@@ -67,6 +80,23 @@ export function createNeptuneMaterial(
 
   const { auroraEmissiveNode, uniforms: auroraUniforms } =
     createNeptuneAuroraNode(uSunDirection);
+
+  const pUnit = positionLocal.normalize();
+  const pShadow = pUnit
+    .add(uLocalSunDir.normalize().mul(0.014))
+    .normalize();
+  const cirrusShadowDensity = evaluateMethaneCirrus(
+    pShadow,
+    uSimShaderTime,
+  );
+  const shadowAttenuation = mix(
+    float(1.0),
+    float(0.58),
+    cirrusShadowDensity
+      .mul(cirrusSunlitMask)
+      .mul(uCirrusVisibility),
+  );
+  const shadowedSurface = planetSurface.mul(shadowAttenuation);
 
   const toTriton = uTritonPosition.sub(positionWorld);
   const solarAlong = dot(toTriton, uSunDirection.normalize());
@@ -87,8 +117,8 @@ export function createNeptuneMaterial(
   );
 
   material.colorNode = mix(
-    planetSurface,
-    planetSurface.mul(vec3(0.19, 0.32, 0.6)),
+    shadowedSurface,
+    shadowedSurface.mul(vec3(0.19, 0.32, 0.6)),
     tritonDisc.mul(0.66),
   );
   material.emissiveNode = limbGlow
@@ -101,6 +131,8 @@ export function createNeptuneMaterial(
     material,
     uColorMode,
     uSunDirection,
+    uLocalSunDir,
+    uCirrusVisibility,
     uTritonPosition,
     uTritonRadius,
     uAuroraVisibility: auroraUniforms.uAuroraVisibility,

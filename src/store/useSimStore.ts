@@ -101,6 +101,7 @@ interface SimState {
   showMoonLabels: boolean;
   showResonanceOverlay: boolean;
   showAuroras: boolean;
+  showMethaneCirrus: boolean;
   showRings: boolean;
   showRingBoulders: boolean;
   layersPanelOpen: boolean;
@@ -145,6 +146,7 @@ interface SimState {
   toggleMoonLabels: () => void;
   toggleResonanceOverlay: () => void;
   toggleAuroras: () => void;
+  toggleMethaneCirrus: () => void;
   toggleRings: () => void;
   toggleRingBoulders: () => void;
   toggleLayersPanel: () => void;
@@ -215,6 +217,7 @@ export const useSimStore = create<SimState>((set) => ({
   showMoonLabels: false,
   showResonanceOverlay: true,
   showAuroras: true,
+  showMethaneCirrus: true,
   showRings: true,
   showRingBoulders: true,
   layersPanelOpen: false,
@@ -406,6 +409,10 @@ export const useSimStore = create<SimState>((set) => ({
     set((state) => ({
       showAuroras: !state.showAuroras,
     })),
+  toggleMethaneCirrus: () =>
+    set((state) => ({
+      showMethaneCirrus: !state.showMethaneCirrus,
+    })),
   toggleRings: () =>
     set((state) => ({
       showRings: !state.showRings,
@@ -423,6 +430,7 @@ export const useSimStore = create<SimState>((set) => ({
       if (preset === "SCIENTIFIC") {
         return {
           showAuroras: true,
+          showMethaneCirrus: true,
           showRings: true,
           showRingBoulders: true,
           showInnerMoons: true,
@@ -440,6 +448,7 @@ export const useSimStore = create<SimState>((set) => ({
       if (preset === "MINIMAL") {
         return {
           showAuroras: false,
+          showMethaneCirrus: false,
           showRings: false,
           showRingBoulders: false,
           showInnerMoons: false,
@@ -456,6 +465,7 @@ export const useSimStore = create<SimState>((set) => ({
       }
       return {
         showAuroras: true,
+        showMethaneCirrus: true,
         showRings: true,
         showRingBoulders: true,
         showInnerMoons: true,
