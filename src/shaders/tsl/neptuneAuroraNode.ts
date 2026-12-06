@@ -26,6 +26,7 @@ export interface NeptuneAuroraUniforms {
   uSunDirection: ReturnType<typeof uniform<"vec3">>;
   uAuroraIntensity: ReturnType<typeof uniform<"float">>;
   uAuroraSpeed: ReturnType<typeof uniform<"float">>;
+  uAuroraVisibility: ReturnType<typeof uniform<"float">>;
 }
 
 export function createNeptuneAuroraNode(
@@ -33,6 +34,7 @@ export function createNeptuneAuroraNode(
 ) {
   const uAuroraIntensity = uniform(1.85);
   const uAuroraSpeed = uniform(0.28);
+  const uAuroraVisibility = uniform(1);
 
   // Constantes geofísicas del dipolo de Neptuno (Voyager 2 / JWST)
   const TILT_RAD = MAGNETIC_DIPOLE_TILT_RAD;
@@ -107,7 +109,8 @@ export function createNeptuneAuroraNode(
       .mul(curtains)
       .mul(weakFieldBoost)
       .mul(nightVisibility)
-      .mul(uAuroraIntensity);
+      .mul(uAuroraIntensity)
+      .mul(uAuroraVisibility);
 
     return spectralColor.mul(max(energy, 0.0));
   })();
@@ -118,6 +121,7 @@ export function createNeptuneAuroraNode(
       uSunDirection,
       uAuroraIntensity,
       uAuroraSpeed,
+      uAuroraVisibility,
     } satisfies NeptuneAuroraUniforms,
   };
 }

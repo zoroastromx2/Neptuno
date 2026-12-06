@@ -17,6 +17,7 @@ import {
   NEPTUNE_GROUP_QUATERNION,
   NEPTUNE_RADIUS_WORLD,
 } from "@/math/neptuneConstants";
+import { useSimStore } from "@/store/useSimStore";
 
 // Constantes de la capa física de boulders; la fase visual de los arcos
 // se gobierna por resonanceClock para mantener la resonancia 42:43.
@@ -71,6 +72,9 @@ export function RingBouldersPhysics({
   axialTiltQuaternion,
 }: RingBouldersPhysicsProps) {
   const rigidBodiesRef = useRef<(RapierRigidBody | null)[] | null>(null);
+  const showRingBoulders = useSimStore(
+    (state) => state.showRingBoulders,
+  );
 
   const tiltQuat = useMemo(
     () => axialTiltQuaternion ?? NEPTUNE_GROUP_QUATERNION,
@@ -96,6 +100,23 @@ export function RingBouldersPhysics({
       boulderMaterial.dispose();
     };
   }, [boulderGeometry, boulderMaterial]);
+
+  useEffect(() => {
+    const bodies = rigidBodiesRef.current;
+    if (!bodies) {
+      return;
+    }
+    for (let index = 0; index < bodies.length; index += 1) {
+      const body = bodies[index];
+      if (!body) {
+        continue;
+      }
+      body.setEnabled(showRingBoulders);
+      if (showRingBoulders) {
+        body.wakeUp();
+      }
+    }
+  }, [showRingBoulders]);
 
   // Semilla de posiciones orbitales y velocidades tangenciales Keplerianas en 3D
   const instances = useMemo<InstancedRigidBodyProps[]>(() => {
@@ -193,6 +214,9 @@ export function RingBouldersPhysics({
 
   // Gravedad central newtoniana ejecutada justo antes de cada paso del solver Rapier
   useBeforePhysicsStep(() => {
+    if (!useSimStore.getState().showRingBoulders) {
+      return;
+    }
     const bodies = rigidBodiesRef.current;
     if (!bodies) return;
 
@@ -250,6 +274,7 @@ export function RingBouldersPhysics({
     >
       <instancedMesh
         args={[boulderGeometry, boulderMaterial, count]}
+        visible={showRingBoulders}
         castShadow={false}
         receiveShadow={false}
         frustumCulled={false}

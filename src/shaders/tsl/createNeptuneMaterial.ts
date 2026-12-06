@@ -65,7 +65,8 @@ export function createNeptuneMaterial(
     fresnel.mul(mix(float(0.28), float(1.45), rimSunlight)),
   );
 
-  const { auroraEmissiveNode } = createNeptuneAuroraNode(uSunDirection);
+  const { auroraEmissiveNode, uniforms: auroraUniforms } =
+    createNeptuneAuroraNode(uSunDirection);
 
   const toTriton = uTritonPosition.sub(positionWorld);
   const solarAlong = dot(toTriton, uSunDirection.normalize());
@@ -102,5 +103,6 @@ export function createNeptuneMaterial(
     uSunDirection,
     uTritonPosition,
     uTritonRadius,
+    uAuroraVisibility: auroraUniforms.uAuroraVisibility,
   };
 }

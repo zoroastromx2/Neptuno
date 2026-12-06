@@ -18,7 +18,6 @@ import {
 import {
   useSimStore,
   type CameraMode,
-  type CelestialGridMode,
   type ColorPalette,
   type SkyExposureMode,
 } from "@/store/useSimStore";
@@ -27,6 +26,7 @@ import { CelestialNavPanel } from "./CelestialNavPanel";
 import { MoonCatalogPanel } from "./MoonCatalogPanel";
 import { ProbeNavOverlay } from "./ProbeNavOverlay";
 import { TimeControlBar } from "./TimeControlBar";
+import { VisualLayersPanel } from "./VisualLayersPanel";
 
 const CAMERA_OPTIONS: Array<{
   id: CameraMode;
@@ -84,16 +84,6 @@ const SKY_EXPOSURE_OPTIONS: Array<{
   { id: "AUTO", label: "Auto" },
   { id: "REALISTIC_DARK", label: "Realista" },
   { id: "DEEP_FIELD", label: "Cielo profundo" },
-];
-
-const CELESTIAL_GRID_OPTIONS: Array<{
-  id: CelestialGridMode;
-  label: string;
-}> = [
-  { id: "OFF", label: "Off" },
-  { id: "ECLIPTIC", label: "Eclíptica" },
-  { id: "GALACTIC", label: "Galáctica" },
-  { id: "BOTH", label: "Ambas" },
 ];
 
 const CONTROL_LEGEND = [
@@ -225,21 +215,8 @@ export function NeptuneHUD() {
   const audioEnabled = useSimStore((state) => state.audioEnabled);
   const masterVolume = useSimStore((state) => state.masterVolume);
   const telemetry = useSimStore((state) => state.probeTelemetry);
-  const showMoonOrbits = useSimStore((state) => state.showMoonOrbits);
-  const showConstellations = useSimStore(
-    (state) => state.showConstellations,
-  );
   const showGuideStars = useSimStore(
     (state) => state.showGuideStars,
-  );
-  const showZodiacalLight = useSimStore(
-    (state) => state.showZodiacalLight,
-  );
-  const showAnamorphicFlare = useSimStore(
-    (state) => state.showAnamorphicFlare,
-  );
-  const celestialGridMode = useSimStore(
-    (state) => state.celestialGridMode,
   );
   const setCameraMode = useSimStore((state) => state.setCameraMode);
   const setColorPalette = useSimStore((state) => state.setColorPalette);
@@ -248,24 +225,6 @@ export function NeptuneHUD() {
   );
   const setAudioEnabled = useSimStore((state) => state.setAudioEnabled);
   const setMasterVolume = useSimStore((state) => state.setMasterVolume);
-  const toggleMoonOrbits = useSimStore(
-    (state) => state.toggleMoonOrbits,
-  );
-  const toggleConstellations = useSimStore(
-    (state) => state.toggleConstellations,
-  );
-  const toggleGuideStars = useSimStore(
-    (state) => state.toggleGuideStars,
-  );
-  const toggleZodiacalLight = useSimStore(
-    (state) => state.toggleZodiacalLight,
-  );
-  const toggleAnamorphicFlare = useSimStore(
-    (state) => state.toggleAnamorphicFlare,
-  );
-  const setCelestialGridMode = useSimStore(
-    (state) => state.setCelestialGridMode,
-  );
   const [consoleOpen, setConsoleOpen] = useState(true);
 
   useEffect(() => {
@@ -343,6 +302,27 @@ export function NeptuneHUD() {
       window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.code !== "KeyL" ||
+        event.repeat ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isTextInput(event.target)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      useSimStore.getState().toggleLayersPanel();
+      neptuneAudio.playUiClick("toggle");
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () =>
+      window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const playClick = (type: UiClickType) => {
     neptuneAudio.playUiClick(type);
   };
@@ -374,48 +354,6 @@ export function NeptuneHUD() {
     event.currentTarget.blur();
   };
 
-  const handleConstellationsToggle = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    playClick("toggle");
-    toggleConstellations();
-    event.currentTarget.blur();
-  };
-
-  const handleGuideStarsToggle = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    const next = !showGuideStars;
-    toggleGuideStars();
-    if (next) {
-      neptuneAudio.playStarLockCue(true);
-    } else {
-      playClick("toggle");
-    }
-    event.currentTarget.blur();
-  };
-
-  const handleZodiacalToggle = (
-    event: ReactMouseEvent<HTMLButtonElement>,
-  ) => {
-    playClick("toggle");
-    toggleZodiacalLight();
-    event.currentTarget.blur();
-  };
-
-  const handleAnamorphicFlareToggle = (
-    event: ReactMouseEvent<HTMLButtonElement>,
-  ) => {
-    playClick("toggle");
-    toggleAnamorphicFlare();
-    event.currentTarget.blur();
-  };
-
-  const handleGridMode = (
-    mode: CelestialGridMode,
-    event: ReactMouseEvent<HTMLButtonElement>,
-  ) => {
-    playClick("toggle");
-    setCelestialGridMode(mode);
-    event.currentTarget.blur();
-  };
-
   const handleAudioToggle = (
     event: ReactMouseEvent<HTMLButtonElement>,
   ) => {
@@ -440,18 +378,7 @@ export function NeptuneHUD() {
     setConsoleOpen((current) => !current);
   };
 
-  const handleMoonOrbitToggle = () => {
-    playClick("toggle");
-    toggleMoonOrbits();
-  };
-
   const isPiloting = cameraMode === "PILOT_PROBE";
-  const gridEclipticActive =
-    celestialGridMode === "ECLIPTIC" ||
-    celestialGridMode === "BOTH";
-  const gridGalacticActive =
-    celestialGridMode === "GALACTIC" ||
-    celestialGridMode === "BOTH";
 
   return (
     <div
@@ -584,98 +511,9 @@ export function NeptuneHUD() {
               </button>
             ))}
           </div>
-          <div className="celestial-toggle-row">
-            <button
-              type="button"
-              className={`celestial-toggle ${
-                showConstellations ? "is-active" : ""
-              }`}
-              aria-pressed={showConstellations}
-              onClick={handleConstellationsToggle}
-              title="Constelaciones · C"
-            >
-              Constelaciones
-            </button>
-            <button
-              type="button"
-              className={`celestial-toggle ${
-                showGuideStars ? "is-active" : ""
-              }`}
-              aria-pressed={showGuideStars}
-              onClick={handleGuideStarsToggle}
-              title="Star Tracker · C"
-            >
-              Star Tracker
-            </button>
-          </div>
-          <div className="celestial-toggle-row sky-effects-toggle-row">
-            <button
-              type="button"
-              className={`celestial-toggle ${
-                showZodiacalLight ? "is-active" : ""
-              }`}
-              aria-pressed={showZodiacalLight}
-              onClick={handleZodiacalToggle}
-              title="Luz zodiacal eclíptica y Gegenschein"
-            >
-              Luz Zodiacal
-            </button>
-            <button
-              type="button"
-              className={`celestial-toggle ${
-                showAnamorphicFlare ? "is-active" : ""
-              }`}
-              aria-pressed={showAnamorphicFlare}
-              onClick={handleAnamorphicFlareToggle}
-              title="Flare anamórfico solar 30 UA"
-            >
-              Flare Anamórfico
-            </button>
-          </div>
-          <div
-            className="sky-mode-pill celestial-grid-pill"
-            role="group"
-            aria-label="Cuadrícula celeste"
-          >
-            <span className="sky-mode-pill-label">
-              CUADRÍCULA
-            </span>
-            {CELESTIAL_GRID_OPTIONS.map((option) => (
-              <button
-                type="button"
-                key={option.id}
-                className={`sky-mode-option ${
-                  celestialGridMode === option.id
-                    ? "is-active"
-                    : ""
-                }`}
-                aria-pressed={celestialGridMode === option.id}
-                onClick={(event) =>
-                  handleGridMode(option.id, event)
-                }
-                title="Cuadrícula celeste · G"
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          {celestialGridMode !== "OFF" ? (
-            <div className="celestial-grid-legend">
-              {gridEclipticActive ? (
-                <span>
-                  <i className="celestial-grid-dot is-ecliptic" />
-                  Eclíptica J2000 (Δλ 30°)
-                </span>
-              ) : null}
-              {gridGalacticActive ? (
-                <span>
-                  <i className="celestial-grid-dot is-galactic" />
-                  Galáctica 60.2° (Δl 30°)
-                </span>
-              ) : null}
-            </div>
-          ) : null}
         </div>
+
+        <VisualLayersPanel />
 
         <div className="panel-section audio-section">
           <div className="section-heading">
@@ -712,34 +550,6 @@ export function NeptuneHUD() {
               onChange={handleVolume}
             />
           </div>
-        </div>
-
-        <div className="panel-section">
-          <div className="section-heading">
-            <span>VISUALIZACIÓN LUNAR</span>
-            <span className="section-index">05</span>
-          </div>
-          <button
-            type="button"
-            className={`moon-orbit-control ${
-              showMoonOrbits ? "is-active" : ""
-            }`}
-            aria-pressed={showMoonOrbits}
-            onClick={handleMoonOrbitToggle}
-          >
-            <span className="moon-orbit-control-label">
-              ÓRBITAS DE LUNAS
-            </span>
-            <span className="moon-orbit-control-state">
-              {showMoonOrbits ? "VISIBLES" : "OCULTAS"}
-            </span>
-            <span
-              className="moon-orbit-control-switch"
-              aria-hidden="true"
-            >
-              <span />
-            </span>
-          </button>
         </div>
 
         <div className="panel-footer">

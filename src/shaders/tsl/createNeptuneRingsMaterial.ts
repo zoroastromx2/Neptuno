@@ -35,6 +35,8 @@ export interface NeptuneRingsUniforms {
   uOblateness: ReturnType<typeof uniform<"float">>;
   uArcPhaseRad: ReturnType<typeof uniform<"float">>;
   uRingExposure: ReturnType<typeof uniform<"float">>;
+  uRingVisibility: ReturnType<typeof uniform<"float">>;
+  uResonanceVisibility: ReturnType<typeof uniform<"float">>;
 }
 
 export function createNeptuneRingsMaterial(planetRadius = 10.0) {
@@ -44,6 +46,8 @@ export function createNeptuneRingsMaterial(planetRadius = 10.0) {
   const uOblateness = uniform(NEPTUNE_POLAR_RADIUS_RATIO);
   const uArcPhaseRad = uniform(0);
   const uRingExposure = uniform(1.35);
+  const uRingVisibility = uniform(1);
+  const uResonanceVisibility = uniform(1);
 
   // Distancia angular envuelta exactamente en [-PI, +PI]
   const wrappedAngleDist = Fn(
@@ -130,7 +134,8 @@ export function createNeptuneRingsMaterial(planetRadius = 10.0) {
       .add(arcEgalite)
       .add(arcLiberte)
       .add(arcCourage)
-      .mul(clumpMod);
+      .mul(clumpMod)
+      .mul(uResonanceVisibility);
 
     // Anillo base continuo tenue (0.14) + arcos brillantes (hasta ~1.35)
     const adamsTotal = adamsBaseRadial.mul(float(0.14).add(adamsArcsDensity));
@@ -194,7 +199,11 @@ export function createNeptuneRingsMaterial(planetRadius = 10.0) {
       .mul(mix(float(0.45), float(1.0), smoothstep(0.2, 1.8, scattering)))
       .clamp(0.0, 0.92);
 
-    return vec4(litColor, alpha);
+    const ringVisibility = uRingVisibility.clamp(0.0, 1.0);
+    return vec4(
+      litColor.mul(ringVisibility),
+      alpha.mul(ringVisibility),
+    );
   });
 
   const ringRgba = ringEvaluation();
@@ -218,6 +227,8 @@ export function createNeptuneRingsMaterial(planetRadius = 10.0) {
       uOblateness,
       uArcPhaseRad,
       uRingExposure,
+      uRingVisibility,
+      uResonanceVisibility,
     } satisfies NeptuneRingsUniforms,
   };
 }

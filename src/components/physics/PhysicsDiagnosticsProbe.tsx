@@ -33,7 +33,11 @@ export function PhysicsDiagnosticsProbe() {
     const totalColliders = world.colliders.len();
     let activeBodies = 0;
     world.bodies.forEach((body) => {
-      if (body.isDynamic() && !body.isSleeping()) {
+      if (
+        body.isEnabled() &&
+        !body.isSleeping() &&
+        body.isDynamic()
+      ) {
         activeBodies += 1;
       }
     });

@@ -87,6 +87,7 @@ function useNeptuneModel(): NeptuneModel {
 
 export function Neptune() {
   const meshRef = useRef<Mesh>(null);
+  const auroraVisibilityRef = useRef(1);
   const tritonPosition = useSceneSystem().tritonPosition;
   const colorPalette = useSimStore((state) => state.colorPalette);
   const { geometry, surfaceMap } = useNeptuneModel();
@@ -95,7 +96,12 @@ export function Neptune() {
     () => createNeptuneMaterial(tritonPosition.current, surfaceMap),
     [tritonPosition, surfaceMap],
   );
-  const { material, uColorMode, uTritonPosition } = materialBundle;
+  const {
+    material,
+    uColorMode,
+    uTritonPosition,
+    uAuroraVisibility,
+  } = materialBundle;
 
   useEffect(() => {
     return () => {
@@ -109,9 +115,17 @@ export function Neptune() {
     };
   }, [material]);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     uColorMode.value = colorPalette === "TRUE_COLOR" ? 0 : 1;
     uTritonPosition.value.copy(tritonPosition.current);
+    const targetAuroraVisibility = useSimStore.getState()
+      .showAuroras
+      ? 1
+      : 0;
+    auroraVisibilityRef.current +=
+      (targetAuroraVisibility - auroraVisibilityRef.current) *
+      (1 - Math.exp(-8 * delta));
+    uAuroraVisibility.value = auroraVisibilityRef.current;
     if (meshRef.current) {
       const worldRotationPeriod =
         NEPTUNE_ROTATION_PERIOD_S / (MS_PER_DAY / 1_000);

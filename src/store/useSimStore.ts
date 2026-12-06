@@ -40,6 +40,10 @@ export type CelestialGridMode =
   | "ECLIPTIC"
   | "GALACTIC"
   | "BOTH";
+export type LayerPreset =
+  | "CINEMATIC"
+  | "SCIENTIFIC"
+  | "MINIMAL";
 export type VoyagerLensMode = "WAC" | "NAC";
 export type RenderBackendType =
   | "WebGPU"
@@ -95,6 +99,11 @@ interface SimState {
   showOuterMoons: boolean;
   showMoonOrbits: boolean;
   showMoonLabels: boolean;
+  showResonanceOverlay: boolean;
+  showAuroras: boolean;
+  showRings: boolean;
+  showRingBoulders: boolean;
+  layersPanelOpen: boolean;
   selectedMoonId: string | null;
   outerMoonSpeedMultiplier: number;
   diagnosticsOpen: boolean;
@@ -134,6 +143,12 @@ interface SimState {
   toggleOuterMoons: () => void;
   toggleMoonOrbits: () => void;
   toggleMoonLabels: () => void;
+  toggleResonanceOverlay: () => void;
+  toggleAuroras: () => void;
+  toggleRings: () => void;
+  toggleRingBoulders: () => void;
+  toggleLayersPanel: () => void;
+  applyLayerPreset: (preset: LayerPreset) => void;
   selectMoon: (id: string | null) => void;
   clearMoonFocus: () => void;
   toggleDiagnostics: () => void;
@@ -198,6 +213,11 @@ export const useSimStore = create<SimState>((set) => ({
   showOuterMoons: true,
   showMoonOrbits: true,
   showMoonLabels: false,
+  showResonanceOverlay: true,
+  showAuroras: true,
+  showRings: true,
+  showRingBoulders: true,
+  layersPanelOpen: false,
   selectedMoonId: null,
   outerMoonSpeedMultiplier: 1,
   diagnosticsOpen: false,
@@ -378,6 +398,78 @@ export const useSimStore = create<SimState>((set) => ({
     set((state) => ({
       showMoonLabels: !state.showMoonLabels,
     })),
+  toggleResonanceOverlay: () =>
+    set((state) => ({
+      showResonanceOverlay: !state.showResonanceOverlay,
+    })),
+  toggleAuroras: () =>
+    set((state) => ({
+      showAuroras: !state.showAuroras,
+    })),
+  toggleRings: () =>
+    set((state) => ({
+      showRings: !state.showRings,
+    })),
+  toggleRingBoulders: () =>
+    set((state) => ({
+      showRingBoulders: !state.showRingBoulders,
+    })),
+  toggleLayersPanel: () =>
+    set((state) => ({
+      layersPanelOpen: !state.layersPanelOpen,
+    })),
+  applyLayerPreset: (preset) =>
+    set(() => {
+      if (preset === "SCIENTIFIC") {
+        return {
+          showAuroras: true,
+          showRings: true,
+          showRingBoulders: true,
+          showInnerMoons: true,
+          showOuterMoons: true,
+          showMoonOrbits: true,
+          showMoonLabels: true,
+          showResonanceOverlay: true,
+          showZodiacalLight: true,
+          showAnamorphicFlare: true,
+          showConstellations: true,
+          showGuideStars: true,
+          celestialGridMode: "ECLIPTIC" as const,
+        };
+      }
+      if (preset === "MINIMAL") {
+        return {
+          showAuroras: false,
+          showRings: false,
+          showRingBoulders: false,
+          showInnerMoons: false,
+          showOuterMoons: false,
+          showMoonOrbits: false,
+          showMoonLabels: false,
+          showResonanceOverlay: false,
+          showZodiacalLight: false,
+          showAnamorphicFlare: false,
+          showConstellations: false,
+          showGuideStars: false,
+          celestialGridMode: "OFF" as const,
+        };
+      }
+      return {
+        showAuroras: true,
+        showRings: true,
+        showRingBoulders: true,
+        showInnerMoons: true,
+        showOuterMoons: true,
+        showMoonOrbits: false,
+        showMoonLabels: false,
+        showResonanceOverlay: false,
+        showZodiacalLight: true,
+        showAnamorphicFlare: true,
+        showConstellations: false,
+        showGuideStars: false,
+        celestialGridMode: "OFF" as const,
+      };
+    }),
   selectMoon: (id) =>
     set(
       id
