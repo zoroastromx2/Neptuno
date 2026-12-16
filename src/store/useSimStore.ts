@@ -302,6 +302,9 @@ export const useSimStore = create<SimState>((set) => ({
           simRateSecPerSec: PROBE_TIME_SCALE,
           isLiveRealTime: false,
           isPaused: false,
+          ...(state.cameraMode === "VOYAGER_1989"
+            ? { activeEphemerisId: null }
+            : {}),
         };
       }
       if (
@@ -318,6 +321,7 @@ export const useSimStore = create<SimState>((set) => ({
           selectedMoonId: null,
           cameraPresetRequest: null,
           isPaused: false,
+          activeEphemerisId: null,
         };
       }
       if (cameraMode === "TRITON") {
@@ -326,6 +330,9 @@ export const useSimStore = create<SimState>((set) => ({
           selectedMoonId: "triton",
           voyagerOpticalView: false,
           cameraPresetRequest: null,
+          ...(state.cameraMode === "VOYAGER_1989"
+            ? { activeEphemerisId: null }
+            : {}),
         };
       }
       return {
@@ -334,6 +341,9 @@ export const useSimStore = create<SimState>((set) => ({
         cameraPresetRequest: null,
         ...(cameraMode === "ORBIT"
           ? { voyagerOpticalView: false }
+          : {}),
+        ...(state.cameraMode === "VOYAGER_1989"
+          ? { activeEphemerisId: null }
           : {}),
       };
     }),

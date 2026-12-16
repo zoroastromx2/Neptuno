@@ -252,6 +252,19 @@ test("Ephemeris selection clears after LIVE or rate changes", () => {
   assert.equal(store().activeEphemerisId, null);
 });
 
+test("Ephemeris selection clears when entering or leaving Voyager", () => {
+  resetStore();
+  const store = () => useSimStore.getState();
+  store().jumpToEphemerisEvent("jwst_2022");
+  assert.equal(store().activeEphemerisId, "jwst_2022");
+  store().setCameraMode("VOYAGER_1989");
+  assert.equal(store().activeEphemerisId, null);
+
+  useSimStore.setState({ activeEphemerisId: "voyager2_1989" });
+  store().setCameraMode("ORBIT");
+  assert.equal(store().activeEphemerisId, null);
+});
+
 test("Voyager shortcut opens at periapsis, paused", () => {
   resetStore();
   const store = () => useSimStore.getState();
