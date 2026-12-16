@@ -39,6 +39,17 @@ import { findTritonEvent } from "@/math/tritonEventFinder";
 import { voyagerRuntime } from "@/data/voyager1989Mission";
 import { useSimStore } from "@/store/useSimStore";
 
+function resetStore(): void {
+  const store = useSimStore.getState();
+  store.setPaused(false);
+  store.setCameraMode("ORBIT");
+  store.jumpToEpochMs(J2000_EPOCH_MS);
+  store.setSimRate(1);
+  store.setVoyagerProgress(0.08);
+  store.setVoyagerPlaying(true);
+  store.setActiveMilestoneId("approach");
+}
+
 test("Kepler solver converges for the most eccentric catalog moon", () => {
   const nereid = getMoonById("nereid");
   assert.ok(nereid);
@@ -172,9 +183,8 @@ test("Event time rates share labels in the preset table", () => {
 test("Triton event buttons return distinct next and previous events", () => {
   const nodeDay =
     EQUINOX_2046_DAYS + (42 / 360) * NEPTUNE_ORBITAL_DAYS;
+  resetStore();
   const store = () => useSimStore.getState();
-  store().setPaused(false);
-  store().setCameraMode("ORBIT");
   store().jumpToEpochMs(J2000_EPOCH_MS + nodeDay * MS_PER_DAY);
 
   store().searchAndJumpTritonEvent("TRANSIT_SHADOW", 1);
@@ -195,8 +205,8 @@ test("Triton event buttons return distinct next and previous events", () => {
 });
 
 test("Date jump exits Voyager mode instead of being overwritten", () => {
+  resetStore();
   const store = () => useSimStore.getState();
-  store().setCameraMode("ORBIT");
   store().setCameraMode("VOYAGER_1989");
   const target = Date.UTC(2046, 6, 8, 15, 13, 0);
   store().jumpToEpochMs(target);
@@ -206,8 +216,8 @@ test("Date jump exits Voyager mode instead of being overwritten", () => {
 });
 
 test("Ephemeris selection clears after LIVE or rate changes", () => {
+  resetStore();
   const store = () => useSimStore.getState();
-  store().setCameraMode("ORBIT");
 
   store().jumpToEphemerisEvent("jwst_2022");
   assert.equal(store().activeEphemerisId, "jwst_2022");
@@ -224,8 +234,8 @@ test("Ephemeris selection clears after LIVE or rate changes", () => {
 });
 
 test("Voyager shortcut opens at periapsis, paused", () => {
+  resetStore();
   const store = () => useSimStore.getState();
-  store().setCameraMode("ORBIT");
   store().jumpToEphemerisEvent("voyager2_1989");
   store().setCameraMode("VOYAGER_1989");
   store().jumpToMilestone("periapsis");
@@ -236,6 +246,7 @@ test("Voyager shortcut opens at periapsis, paused", () => {
 });
 
 test("Voyager seek actions keep runtime and store in sync", () => {
+  resetStore();
   const store = () => useSimStore.getState();
   store().setCameraMode("VOYAGER_1989");
   assert.equal(voyagerRuntime.progress, 0.08);
@@ -248,6 +259,7 @@ test("Voyager seek actions keep runtime and store in sync", () => {
 });
 
 test("Pilot mode locks time rate and Voyager entry clears pause", () => {
+  resetStore();
   const store = () => useSimStore.getState();
   store().setPaused(true);
   store().setCameraMode("VOYAGER_1989");
