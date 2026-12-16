@@ -455,11 +455,19 @@ export function ReconProbePhysics() {
       return;
     }
 
+    const translation = body.translation();
+    const linear = body.linvel();
+    _pos.set(translation.x, translation.y, translation.z);
+    _vel.set(linear.x, linear.y, linear.z);
+    const speedScene = _vel.length();
+
     const dt = Math.min(rawDelta, 0.05);
     const isPiloting =
       useSimStore.getState().cameraMode === "PILOT_PROBE";
 
     if (!isPiloting) {
+      thrustVisualRef.current = 0;
+      sasFiringVisualRef.current = false;
       if (chaseInitializedRef.current) {
         camera.up.set(0, 1, 0);
         if (
@@ -472,100 +480,96 @@ export function ReconProbePhysics() {
         neptuneAudio.setThrustLevel(0);
         chaseInitializedRef.current = false;
       }
-      return;
-    }
-
-    const translation = body.translation();
-    const rotation = body.rotation();
-    const linear = body.linvel();
-    _pos.set(translation.x, translation.y, translation.z);
-    _quat.set(rotation.x, rotation.y, rotation.z, rotation.w);
-    _vel.set(linear.x, linear.y, linear.z);
-
-    _invProbeQuat.copy(_quat).invert();
-    _localVel.copy(_vel).applyQuaternion(_invProbeQuat);
-
-    const keys = keysRef.current;
-    const fwdInput =
-      (keys.has("KeyW") ? 1 : 0) -
-      (keys.has("KeyS") ? 1 : 0);
-    const strafeInput =
-      (keys.has("KeyD") ? 1 : 0) -
-      (keys.has("KeyA") ? 1 : 0);
-
-    _lagOffset.set(
-      -strafeInput * 0.35 -
-        MathUtils.clamp(_localVel.x * 0.06, -0.45, 0.45),
-      0.92 - MathUtils.clamp(_localVel.y * 0.05, -0.35, 0.35),
-      3.55 + fwdInput * 0.42,
-    );
-    _lagOffset.applyQuaternion(_quat);
-    _chaseTargetPos.copy(_pos).add(_lagOffset);
-
-    _chaseLookPoint
-      .set(0, 0.22, -4.5)
-      .applyQuaternion(_quat)
-      .add(_pos);
-    _desiredUp.set(0, 1, 0).applyQuaternion(_quat).normalize();
-
-    if (!chaseInitializedRef.current) {
-      camera.position.copy(_chaseTargetPos);
-      _smoothedLookPoint.copy(_chaseLookPoint);
-      _smoothedUp.copy(_desiredUp);
-      chaseInitializedRef.current = true;
     } else {
-      camera.position.lerp(
-        _chaseTargetPos,
-        1 - Math.exp(-7.5 * dt),
-      );
-      _smoothedLookPoint.lerp(
-        _chaseLookPoint,
-        1 - Math.exp(-10.5 * dt),
-      );
-      _smoothedUp
-        .lerp(_desiredUp, 1 - Math.exp(-5.5 * dt))
-        .normalize();
-    }
+      const rotation = body.rotation();
+      _quat.set(rotation.x, rotation.y, rotation.z, rotation.w);
 
-    camera.up.copy(_smoothedUp);
-    camera.lookAt(_smoothedLookPoint);
+      _invProbeQuat.copy(_quat).invert();
+      _localVel.copy(_vel).applyQuaternion(_invProbeQuat);
 
-    if (camera.isPerspectiveCamera) {
-      const targetFov = 45 + fwdInput * 3.5;
-      if (Math.abs(camera.fov - targetFov) > 0.02) {
-        camera.fov = MathUtils.lerp(
-          camera.fov,
-          targetFov,
-          1 - Math.exp(-6 * dt),
+      const keys = keysRef.current;
+      const fwdInput =
+        (keys.has("KeyW") ? 1 : 0) -
+        (keys.has("KeyS") ? 1 : 0);
+      const strafeInput =
+        (keys.has("KeyD") ? 1 : 0) -
+        (keys.has("KeyA") ? 1 : 0);
+
+      _lagOffset.set(
+        -strafeInput * 0.35 -
+          MathUtils.clamp(_localVel.x * 0.06, -0.45, 0.45),
+        0.92 - MathUtils.clamp(_localVel.y * 0.05, -0.35, 0.35),
+        3.55 + fwdInput * 0.42,
+      );
+      _lagOffset.applyQuaternion(_quat);
+      _chaseTargetPos.copy(_pos).add(_lagOffset);
+
+      _chaseLookPoint
+        .set(0, 0.22, -4.5)
+        .applyQuaternion(_quat)
+        .add(_pos);
+      _desiredUp.set(0, 1, 0).applyQuaternion(_quat).normalize();
+
+      if (!chaseInitializedRef.current) {
+        camera.position.copy(_chaseTargetPos);
+        _smoothedLookPoint.copy(_chaseLookPoint);
+        _smoothedUp.copy(_desiredUp);
+        chaseInitializedRef.current = true;
+      } else {
+        camera.position.lerp(
+          _chaseTargetPos,
+          1 - Math.exp(-7.5 * dt),
         );
-        camera.updateProjectionMatrix();
+        _smoothedLookPoint.lerp(
+          _chaseLookPoint,
+          1 - Math.exp(-10.5 * dt),
+        );
+        _smoothedUp
+          .lerp(_desiredUp, 1 - Math.exp(-5.5 * dt))
+          .normalize();
       }
-    }
 
-    camera.updateMatrixWorld();
-    camera.getWorldDirection(_camForward);
+      camera.up.copy(_smoothedUp);
+      camera.lookAt(_smoothedLookPoint);
 
-    const speedScene = _vel.length();
-    if (speedScene > 0.02) {
-      _velDir.copy(_vel).divideScalar(speedScene);
-      _retroDir.copy(_velDir).negate();
-      projectDirectionToMarker(
-        _pos,
-        _velDir,
-        camera,
-        _camForward,
-        probeNavState.prograde,
-      );
-      projectDirectionToMarker(
-        _pos,
-        _retroDir,
-        camera,
-        _camForward,
-        probeNavState.retrograde,
-      );
-    } else {
-      probeNavState.prograde.onScreen = false;
-      probeNavState.retrograde.onScreen = false;
+      if (camera.isPerspectiveCamera) {
+        const targetFov = 45 + fwdInput * 3.5;
+        if (Math.abs(camera.fov - targetFov) > 0.02) {
+          camera.fov = MathUtils.lerp(
+            camera.fov,
+            targetFov,
+            1 - Math.exp(-6 * dt),
+          );
+          camera.updateProjectionMatrix();
+        }
+      }
+
+      camera.updateMatrixWorld();
+      camera.getWorldDirection(_camForward);
+
+      if (speedScene > 0.02) {
+        _velDir.copy(_vel).divideScalar(speedScene);
+        _retroDir.copy(_velDir).negate();
+        projectDirectionToMarker(
+          _pos,
+          _velDir,
+          camera,
+          _camForward,
+          probeNavState.prograde,
+        );
+        projectDirectionToMarker(
+          _pos,
+          _retroDir,
+          camera,
+          _camForward,
+          probeNavState.retrograde,
+        );
+      } else {
+        probeNavState.prograde.onScreen = false;
+        probeNavState.retrograde.onScreen = false;
+      }
+
+      neptuneAudio.setThrustLevel(thrustVisualRef.current);
     }
 
     const dist = _pos.length();
@@ -596,7 +600,6 @@ export function ReconProbePhysics() {
 
     const magneticFlux =
       magneticFluxNorm * MAGNETIC_EQUATORIAL_FIELD_NT;
-    neptuneAudio.setThrustLevel(thrustVisualRef.current);
 
     probeNavState.speedKms = speedKms;
     probeNavState.circularSpeedKms = circularSpeedKms;
@@ -612,9 +615,7 @@ export function ReconProbePhysics() {
       lastTelemetryFlushRef.current = now;
       updateProbeTelemetry({
         altitudeKm: Math.round(altitudeKm),
-        speedKms: Number(
-          probeNavState.speedKms.toFixed(2),
-        ),
+        speedKms: Number(speedKms.toFixed(2)),
         thrusting: thrustVisualRef.current > 0.05,
         magneticFlux: Number(magneticFlux.toFixed(3)),
       });

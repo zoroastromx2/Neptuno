@@ -151,13 +151,15 @@ export function TimeControlBar() {
 
   const isLiveActive = isLiveRealTime && !isPaused;
   const isPiloting = cameraMode === "PILOT_PROBE";
-  const rateLabel = isPiloting
-    ? `×${PROBE_TIME_SCALE} tiempo simulado`
-    : formatRateLabel(
-        simRateSecPerSec,
-        isPaused,
-        isLiveRealTime,
-      );
+  const rateLabel = isPaused
+    ? "PAUSA"
+    : isPiloting
+      ? `×${PROBE_TIME_SCALE} tiempo simulado`
+      : formatRateLabel(
+          simRateSecPerSec,
+          isPaused,
+          isLiveRealTime,
+        );
 
   const handlePause = () => {
     const state = useSimStore.getState();

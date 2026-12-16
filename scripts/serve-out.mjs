@@ -39,10 +39,14 @@ createServer((request, response) => {
     return;
   }
 
-  if (
-    basePath &&
-    (pathname === basePath || pathname.startsWith(`${basePath}/`))
-  ) {
+  if (basePath) {
+    if (
+      pathname !== basePath &&
+      !pathname.startsWith(`${basePath}/`)
+    ) {
+      response.writeHead(404).end("Not found");
+      return;
+    }
     pathname = pathname.slice(basePath.length) || "/";
   }
 

@@ -190,6 +190,9 @@ export function EventsEphemerisPanel() {
     jumpToEphemerisEvent("voyager2_1989");
     setCameraMode("VOYAGER_1989");
     jumpToMilestone("periapsis");
+    if (useSimStore.getState().eventsPanelOpen) {
+      toggleEventsPanel();
+    }
   };
 
   const handleSearch = (

@@ -337,6 +337,7 @@ export const useSimStore = create<SimState>((set) => ({
           selectedMoonId: null,
           cameraPresetRequest: null,
           isPaused: false,
+          eventsPanelOpen: false,
           activeEphemerisId: null,
         };
       }
@@ -438,6 +439,7 @@ export const useSimStore = create<SimState>((set) => ({
         activeEphemerisId: null,
         lastFoundTritonEvent: null,
         cameraPresetRequest: null,
+        starLookTargetDir: null,
       };
     }),
   setOuterMoonSpeedMultiplier: (outerMoonSpeedMultiplier) =>

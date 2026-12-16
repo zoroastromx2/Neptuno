@@ -302,8 +302,11 @@ test("Ephemeris selection clears when entering or leaving Voyager", () => {
   const store = () => useSimStore.getState();
   store().jumpToEphemerisEvent("jwst_2022");
   assert.equal(store().activeEphemerisId, "jwst_2022");
+  store().toggleEventsPanel();
+  assert.equal(store().eventsPanelOpen, true);
   store().setCameraMode("VOYAGER_1989");
   assert.equal(store().activeEphemerisId, null);
+  assert.equal(store().eventsPanelOpen, false);
 
   useSimStore.setState({ activeEphemerisId: "voyager2_1989" });
   store().setCameraMode("ORBIT");
@@ -343,6 +346,15 @@ test("Guide-star aiming clears focus and is ignored in Voyager", () => {
   assert.equal(store().starLookTargetDir, null);
   store().setCameraMode("VOYAGER_1989");
   store().lookAtGuideStar("canopus");
+  assert.equal(store().starLookTargetDir, null);
+});
+
+test("Date jump clears guide-star lock", () => {
+  resetStore();
+  const store = () => useSimStore.getState();
+  store().lookAtGuideStar("canopus");
+  assert.notEqual(store().starLookTargetDir, null);
+  store().jumpToEpochMs(J2000_EPOCH_MS + MS_PER_DAY);
   assert.equal(store().starLookTargetDir, null);
 });
 
@@ -397,7 +409,9 @@ test("Static preview server serves out and basePath routes", async () => {
   });
 
   try {
-    await waitForServer(`http://localhost:${port}/`);
+    await waitForServer(`http://localhost:${port}/Neptuno/`);
+    const unprefixed = await fetch(`http://localhost:${port}/`);
+    assert.equal(unprefixed.status, 404);
     const page = await fetch(`http://localhost:${port}/Neptuno/`);
     assert.equal(page.status, 200);
     assert.match(
