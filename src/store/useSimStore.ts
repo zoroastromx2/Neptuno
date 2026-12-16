@@ -713,12 +713,20 @@ export const useSimStore = create<SimState>((set) => ({
     if (!star) {
       return;
     }
+    const state = useSimStore.getState();
+    if (state.cameraMode !== "ORBIT" && state.cameraMode !== "TRITON") {
+      return;
+    }
     equatorialToEclipticDir(
       star.raHours,
       star.decDeg,
       lookAtScratch,
     );
     set({
+      cameraMode: "ORBIT",
+      selectedMoonId: null,
+      voyagerOpticalView: false,
+      cameraPresetRequest: null,
       selectedGuideStarId: starId,
       starLookTargetDir: [
         lookAtScratch.x,

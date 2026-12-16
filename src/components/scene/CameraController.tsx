@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -105,7 +105,9 @@ export function CameraController() {
     NEPTUNE_MAX_DISTANCE,
   );
   const presetActiveRef = useRef(false);
-  const [starLookActive, setStarLookActive] = useState(false);
+  const starLookActive =
+    starLookTargetDir !== null &&
+    (cameraMode === "ORBIT" || cameraMode === "TRITON");
 
   const scratch = useMemo(
     () => ({
@@ -128,23 +130,6 @@ export function CameraController() {
   );
 
   useEffect(() => {
-    if (
-      !starLookTargetDir ||
-      (cameraMode !== "ORBIT" && cameraMode !== "TRITON")
-    ) {
-      return;
-    }
-    scratch.starLookDir
-      .set(
-        starLookTargetDir[0],
-        starLookTargetDir[1],
-        starLookTargetDir[2],
-      )
-      .normalize();
-    setStarLookActive(true);
-  }, [cameraMode, scratch, starLookTargetDir]);
-
-  useEffect(() => {
     if (!cameraPresetRequest) {
       presetActiveRef.current = false;
       return;
@@ -158,7 +143,6 @@ export function CameraController() {
     hasPrevPosRef.current = false;
     hasPannedRef.current = false;
     prevTrackedIdRef.current = null;
-    setStarLookActive(false);
     useSimStore.getState().clearStarLookTarget();
   }, [cameraPresetRequest]);
 
@@ -166,36 +150,40 @@ export function CameraController() {
     if (!starLookActive) {
       return;
     }
-    const cancel = () => {
-      setStarLookActive(false);
+    const cancel = (event: PointerEvent) => {
+      if (event.target !== canvas) {
+        return;
+      }
+      if (controlsRef.current) {
+        controlsRef.current.enabled = true;
+      }
       useSimStore.getState().clearStarLookTarget();
     };
-    canvas.addEventListener("pointerdown", cancel);
-    return () => canvas.removeEventListener("pointerdown", cancel);
+    window.addEventListener("pointerdown", cancel, true);
+    return () =>
+      window.removeEventListener("pointerdown", cancel, true);
   }, [canvas, starLookActive]);
 
   useEffect(() => {
     if (
+      starLookTargetDir &&
       cameraMode !== "ORBIT" &&
-      cameraMode !== "TRITON" &&
-      starLookActive
+      cameraMode !== "TRITON"
     ) {
-      setStarLookActive(false);
       useSimStore.getState().clearStarLookTarget();
     }
-  }, [cameraMode, starLookActive]);
+  }, [cameraMode, starLookTargetDir]);
 
   useEffect(() => {
     if (
       (cameraMode === "ORBIT" ||
         cameraMode === "TRITON") &&
       selectedMoonId &&
-      starLookActive
+      starLookTargetDir
     ) {
-      setStarLookActive(false);
       useSimStore.getState().clearStarLookTarget();
     }
-  }, [cameraMode, selectedMoonId, starLookActive]);
+  }, [cameraMode, selectedMoonId, starLookTargetDir]);
 
   useEffect(() => {
     hasPrevPosRef.current = false;
@@ -285,9 +273,15 @@ export function CameraController() {
 
   useFrame((state, delta) => {
     if (cameraMode === "ORBIT" || cameraMode === "TRITON") {
-      if (starLookActive) {
+      if (starLookTargetDir) {
         hasPrevPosRef.current = false;
-        isTransitioningRef.current = false;
+        scratch.starLookDir
+          .set(
+            starLookTargetDir[0],
+            starLookTargetDir[1],
+            starLookTargetDir[2],
+          )
+          .normalize();
         scratch.starLookPoint
           .copy(camera.position)
           .add(scratch.starLookDir);
@@ -303,13 +297,6 @@ export function CameraController() {
           scratch.starLookQuaternion,
           1 - Math.exp(-delta * 5.5),
         );
-        if (
-          useSimStore.getState().starLookTargetDir !== null &&
-          camera.quaternion.angleTo(scratch.starLookQuaternion) <
-            0.004
-        ) {
-          useSimStore.getState().clearStarLookTarget();
-        }
         return;
       }
 

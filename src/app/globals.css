@@ -3967,6 +3967,13 @@ button {
   background: rgba(17, 47, 62, 0.9);
 }
 
+.celestial-look-button:disabled,
+.celestial-guide-label:disabled {
+  cursor: default;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 .celestial-guide-label.is-optical {
   padding: 2px 4px;
   border-color: transparent;

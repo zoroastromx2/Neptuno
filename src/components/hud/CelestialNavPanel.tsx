@@ -44,6 +44,9 @@ export function CelestialNavPanel() {
   const lookAtGuideStar = useSimStore(
     (state) => state.lookAtGuideStar,
   );
+  const cameraMode = useSimStore((state) => state.cameraMode);
+  const canAimGuideStar =
+    cameraMode === "ORBIT" || cameraMode === "TRITON";
   const [open, setOpen] = useState(true);
   const [snapshot, setSnapshot] = useState<TelemetrySnapshot>({
     activeStarId: null,
@@ -70,6 +73,9 @@ export function CelestialNavPanel() {
   }, []);
 
   const handleLook = (star: GuideStarDef) => {
+    if (!canAimGuideStar) {
+      return;
+    }
     lookAtGuideStar(star.starId);
     neptuneAudio.playStarLockCue(star.role === "PRIMARY");
   };
@@ -144,6 +150,7 @@ export function CelestialNavPanel() {
                   <button
                     type="button"
                     className="celestial-look-button"
+                    disabled={!canAimGuideStar}
                     onClick={() => handleLook(star)}
                   >
                     Apuntar

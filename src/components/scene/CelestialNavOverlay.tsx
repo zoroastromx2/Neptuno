@@ -102,6 +102,9 @@ export function CelestialNavOverlay() {
   const celestialGridMode = useSimStore(
     (state) => state.celestialGridMode,
   );
+  const cameraMode = useSimStore((state) => state.cameraMode);
+  const canAimGuideStar =
+    cameraMode === "ORBIT" || cameraMode === "TRITON";
 
   const navGroupRef = useRef<Group>(null);
   const constellationGroupRef = useRef<Group>(null);
@@ -550,6 +553,9 @@ export function CelestialNavOverlay() {
   });
 
   const handleGuideLabel = (def: GuideStarDef) => {
+    if (!canAimGuideStar) {
+      return;
+    }
     useSimStore.getState().lookAtGuideStar(def.starId);
     neptuneAudio.playStarLockCue(def.role === "PRIMARY");
   };
@@ -650,6 +656,7 @@ export function CelestialNavOverlay() {
                 >
                   <button
                     type="button"
+                    disabled={!canAimGuideStar}
                     className={`celestial-guide-label ${
                       voyagerOpticalView ? "is-optical" : ""
                     }`}
