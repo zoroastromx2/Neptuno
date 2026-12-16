@@ -3,6 +3,12 @@
 import { memo, useEffect, useRef } from "react";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
+  ALL_NEPTUNE_MOONS,
+  IRREGULAR_OUTER_MOONS,
+  REGULAR_INNER_MOONS,
+} from "@/data/neptuneMoonsCatalog";
+import { ADAMS_BOULDER_COUNT } from "@/math/neptuneConstants";
+import {
   useSimStore,
   type CelestialGridMode,
   type LayerPreset,
@@ -265,7 +271,7 @@ export const VisualLayersPanel = memo(
                     toggleRingBoulders();
                   }}
                 >
-                  Bloques Hielo (180)
+                  Bloques Hielo ({ADAMS_BOULDER_COUNT})
                 </button>
                 <button
                   type="button"
@@ -285,7 +291,7 @@ export const VisualLayersPanel = memo(
 
             <div className="visual-layers-group">
               <div className="visual-layers-group-label">
-                SISTEMA LUNAR (16)
+                SISTEMA LUNAR ({ALL_NEPTUNE_MOONS.length})
               </div>
               <div className="visual-layers-chip-grid">
                 <button
@@ -299,7 +305,7 @@ export const VisualLayersPanel = memo(
                     toggleInnerMoons();
                   }}
                 >
-                  Regulares (7)
+                  Regulares ({REGULAR_INNER_MOONS.length})
                 </button>
                 <button
                   type="button"
@@ -312,7 +318,7 @@ export const VisualLayersPanel = memo(
                     toggleOuterMoons();
                   }}
                 >
-                  Irregulares (9)
+                  Irregulares ({IRREGULAR_OUTER_MOONS.length})
                 </button>
                 <button
                   type="button"

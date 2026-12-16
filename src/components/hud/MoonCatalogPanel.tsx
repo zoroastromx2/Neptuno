@@ -9,6 +9,7 @@ import {
   type UiClickType,
 } from "@/audio/NeptuneAudioEngine";
 import {
+  ALL_NEPTUNE_MOONS,
   IRREGULAR_OUTER_MOONS,
   REGULAR_INNER_MOONS,
   getMoonById,
@@ -129,7 +130,9 @@ export function MoonCatalogPanel() {
           }`}
           aria-hidden="true"
         />
-        <span className="moon-catalog-title">LUNAS · 16</span>
+        <span className="moon-catalog-title">
+          LUNAS · {ALL_NEPTUNE_MOONS.length}
+        </span>
         <span className="moon-catalog-current">
           {selectedMoon ? selectedMoon.nameEs : "SISTEMA NEPTUNIANO"}
         </span>
@@ -146,7 +149,9 @@ export function MoonCatalogPanel() {
         >
           <header className="moon-catalog-head">
             <span>CATÁLOGO DE SATÉLITES</span>
-            <span>16 / 16</span>
+            <span>
+              {ALL_NEPTUNE_MOONS.length} / {ALL_NEPTUNE_MOONS.length}
+            </span>
           </header>
 
           <div className="moon-tabs" role="tablist">
@@ -162,7 +167,7 @@ export function MoonCatalogPanel() {
                 setTab("regular");
               }}
             >
-              REGULARES <span>7</span>
+              REGULARES <span>{REGULAR_INNER_MOONS.length}</span>
             </button>
             <button
               type="button"
@@ -176,7 +181,7 @@ export function MoonCatalogPanel() {
                 setTab("irregular");
               }}
             >
-              IRREGULARES <span>9</span>
+              IRREGULARES <span>{IRREGULAR_OUTER_MOONS.length}</span>
             </button>
           </div>
 
@@ -218,7 +223,7 @@ export function MoonCatalogPanel() {
                 handleToggle(toggleInnerMoons, event)
               }
             >
-              REGULARES (7)
+              REGULARES ({REGULAR_INNER_MOONS.length})
             </button>
             <button
               type="button"
@@ -230,7 +235,7 @@ export function MoonCatalogPanel() {
                 handleToggle(toggleOuterMoons, event)
               }
             >
-              IRREGULARES (9)
+              IRREGULARES ({IRREGULAR_OUTER_MOONS.length})
             </button>
             <button
               type="button"

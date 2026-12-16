@@ -40,6 +40,30 @@ function formatMagnitude(value: number): string {
   return value.toFixed(2).replace(".", ",");
 }
 
+function snapshotsEqual(
+  left: TelemetrySnapshot,
+  right: TelemetrySnapshot,
+): boolean {
+  if (
+    left.activeStarId !== right.activeStarId ||
+    left.stars.length !== right.stars.length
+  ) {
+    return false;
+  }
+  for (let index = 0; index < left.stars.length; index += 1) {
+    const a = left.stars[index];
+    const b = right.stars[index];
+    if (
+      a.id !== b.id ||
+      a.occulted !== b.occulted ||
+      a.coneAngleDeg !== b.coneAngleDeg
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function CelestialNavPanel() {
   const lookAtGuideStar = useSimStore(
     (state) => state.lookAtGuideStar,
@@ -55,7 +79,7 @@ export function CelestialNavPanel() {
 
   useEffect(() => {
     const update = () => {
-      setSnapshot({
+      const next: TelemetrySnapshot = {
         activeStarId: starTrackerTelemetry.activeStarId,
         stars: VOYAGER_GUIDE_STARS.map((star) => {
           const entry = starTrackerTelemetry.entries[star.starId];
@@ -65,12 +89,18 @@ export function CelestialNavPanel() {
             coneAngleDeg: entry?.coneAngleDeg ?? 0,
           };
         }),
-      });
+      };
+      setSnapshot((current) =>
+        snapshotsEqual(current, next) ? current : next,
+      );
     };
     update();
+    if (!open) {
+      return;
+    }
     const timer = window.setInterval(update, 250);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [open]);
 
   const handleLook = (star: GuideStarDef) => {
     if (!canAimGuideStar) {

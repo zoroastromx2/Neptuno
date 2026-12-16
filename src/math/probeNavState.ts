@@ -12,11 +12,8 @@ export interface ProbeNavRuntimeState {
   speedKms: number;
   circularSpeedKms: number;
   radialSpeedKms: number;
-  altitudeKm: number;
-  magneticFlux: number;
   autoStabilize: boolean;
   stabilizerFiring: boolean;
-  manualThrustLevel: number;
 }
 
 function createEmptyMarker(): ProjectedMarker {
@@ -35,9 +32,6 @@ export const probeNavState: ProbeNavRuntimeState = {
   speedKms: 0,
   circularSpeedKms: 0,
   radialSpeedKms: 0,
-  altitudeKm: 0,
-  magneticFlux: 0,
   autoStabilize: false,
   stabilizerFiring: false,
-  manualThrustLevel: 0,
 };

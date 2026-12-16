@@ -7,7 +7,10 @@ import {
   TRITON_SEMI_MAJOR_AXIS_WORLD,
   computeTritonPosition3D,
 } from "./neptuneConstants";
-import { computeNeptuneSunDirection } from "./neptuneSeasons";
+import {
+  NEPTUNE_ORBITAL_DAYS,
+  computeNeptuneSunDirection,
+} from "./neptuneSeasons";
 import { J2000_EPOCH_MS, MS_PER_DAY } from "./simClock";
 
 export type TritonEventKind =
@@ -83,6 +86,40 @@ function hasSeasonalClearance(day: number): boolean {
     TRITON_SEMI_MAJOR_AXIS_WORLD /
     NEPTUNE_RADIUS_WORLD;
   return orbitPlaneDistance < CLEARANCE_HIT_RN;
+}
+
+function findNextClearanceDay(
+  fromDay: number,
+  direction: 1 | -1,
+): number {
+  if (hasSeasonalClearance(fromDay)) {
+    return fromDay;
+  }
+  computeNeptuneSunDirection(fromDay, _sunDir);
+  const nx = TRITON_ORBIT_NORMAL.x;
+  const nz = TRITON_ORBIT_NORMAL.z;
+  const radial = Math.hypot(nx, nz);
+  const limit =
+    CLEARANCE_HIT_RN *
+    NEPTUNE_RADIUS_WORLD /
+    TRITON_SEMI_MAJOR_AXIS_WORLD;
+  if (radial <= limit) {
+    return fromDay;
+  }
+  const solarLongitude = Math.atan2(-_sunDir.x, _sunDir.z);
+  const normalAzimuth = Math.atan2(-nx, nz);
+  const theta = solarLongitude - normalAzimuth;
+  const halfWidthRad = Math.asin(limit / radial);
+  const dailyRate = (Math.PI * 2) / NEPTUNE_ORBITAL_DAYS;
+  const offsetRadians =
+    direction === 1
+      ? Math.PI / 2 - theta
+      : theta - Math.PI / 2;
+  const wrapped =
+    ((offsetRadians % Math.PI) + Math.PI) % Math.PI;
+  const offsetDays =
+    (wrapped - halfWidthRad) / dailyRate;
+  return fromDay + direction * Math.max(0, offsetDays);
 }
 
 function scanRange(
@@ -288,31 +325,48 @@ export function findTritonEvent(
   if (hitDay === null) {
     const seasonalStart =
       startDay + direction * COARSE_HORIZON_DAYS;
+    const seasonalEnd =
+      seasonalStart + direction * SEASONAL_HORIZON_DAYS;
+    const firstClearDay = findNextClearanceDay(
+      seasonalStart,
+      direction,
+    );
     const seasonalSteps = Math.ceil(
       SEASONAL_HORIZON_DAYS / SEASONAL_HOP_DAYS,
     );
-    for (
-      let index = 1;
-      index <= seasonalSteps;
-      index += 1
+    if (
+      direction === 1
+        ? firstClearDay <= seasonalEnd
+        : firstClearDay >= seasonalEnd
     ) {
-      const hopDay =
-        seasonalStart +
-        direction * index * SEASONAL_HOP_DAYS;
-      if (!hasSeasonalClearance(hopDay)) {
-        continue;
-      }
-      const intervalStart =
-        hopDay - direction * SEASONAL_HOP_DAYS;
-      const fineHit = scanRange(
-        intervalStart,
-        SEASONAL_HOP_DAYS / COARSE_STEP_DAYS,
-        direction,
-        kind,
-      );
-      if (fineHit !== null) {
-        hitDay = fineHit;
-        break;
+      for (
+        let index = 0;
+        index <= seasonalSteps;
+        index += 1
+      ) {
+        const day =
+          firstClearDay +
+          direction * index * SEASONAL_HOP_DAYS;
+        if (
+          direction === 1
+            ? day > seasonalEnd
+            : day < seasonalEnd
+        ) {
+          break;
+        }
+        if (!hasSeasonalClearance(day)) {
+          continue;
+        }
+        const fineHit = scanRange(
+          day,
+          SEASONAL_HOP_DAYS / COARSE_STEP_DAYS,
+          direction,
+          kind,
+        );
+        if (fineHit !== null) {
+          hitDay = fineHit;
+          break;
+        }
       }
     }
   }

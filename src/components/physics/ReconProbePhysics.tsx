@@ -261,7 +261,6 @@ export function ReconProbePhysics() {
       keysRef.current.clear();
       probeNavState.autoStabilize = false;
       probeNavState.stabilizerFiring = false;
-      probeNavState.manualThrustLevel = 0;
       neptuneAudio.setThrustLevel(0);
     };
   }, [probeBodyRef]);
@@ -615,10 +614,6 @@ export function ReconProbePhysics() {
     const activeTimeScale = physicsTimeScaleRef.current;
     const speedToKms = KM_PER_UNIT / activeTimeScale;
     const dist = _pos.length();
-    const altitudeKm = Math.max(
-      0,
-      (dist - getNeptuneSurfaceRadius(_pos)) * KM_PER_UNIT,
-    );
     const circularSpeedScene =
       dist > 0.1
         ? Math.sqrt(getProbeMuWorld(activeTimeScale) / dist)
@@ -629,32 +624,31 @@ export function ReconProbePhysics() {
     const circularSpeedKms = circularSpeedScene * speedToKms;
     const radialSpeedKms = radialSpeedScene * speedToKms;
 
-    let magneticFluxNorm = 0;
-    const neptuneGroup = neptuneGroupRef.current;
-    if (neptuneGroup) {
-      neptuneGroup.updateWorldMatrix(true, false);
-      magneticFluxNorm = computeMagneticFluxAtProbe(
-        _pos,
-        neptuneGroup,
-        NEPTUNE_EQ_RADIUS,
-      );
-    }
-
-    const magneticFlux =
-      magneticFluxNorm * MAGNETIC_EQUATORIAL_FIELD_NT;
-
     probeNavState.speedKms = speedKms;
     probeNavState.circularSpeedKms = circularSpeedKms;
     probeNavState.radialSpeedKms = radialSpeedKms;
-    probeNavState.altitudeKm = altitudeKm;
-    probeNavState.magneticFlux = magneticFlux;
     probeNavState.stabilizerFiring =
       sasFiringVisualRef.current;
-    probeNavState.manualThrustLevel = thrustVisualRef.current;
 
     const now = state.clock.elapsedTime;
     if (now - lastTelemetryFlushRef.current >= 0.15) {
       lastTelemetryFlushRef.current = now;
+      const altitudeKm = Math.max(
+        0,
+        (dist - getNeptuneSurfaceRadius(_pos)) * KM_PER_UNIT,
+      );
+      let magneticFluxNorm = 0;
+      const neptuneGroup = neptuneGroupRef.current;
+      if (neptuneGroup) {
+        neptuneGroup.updateWorldMatrix(true, false);
+        magneticFluxNorm = computeMagneticFluxAtProbe(
+          _pos,
+          neptuneGroup,
+          NEPTUNE_EQ_RADIUS,
+        );
+      }
+      const magneticFlux =
+        magneticFluxNorm * MAGNETIC_EQUATORIAL_FIELD_NT;
       updateProbeTelemetry({
         altitudeKm: Math.round(altitudeKm),
         speedKms: Number(speedKms.toFixed(2)),

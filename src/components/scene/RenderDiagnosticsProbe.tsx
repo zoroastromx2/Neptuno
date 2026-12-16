@@ -62,10 +62,7 @@ export function RenderDiagnosticsProbe() {
         : 1;
     const elapsed = state.clock.elapsedTime;
 
-    if (
-      frameCountRef.current === 0 ||
-      elapsed - lastFlushTimeRef.current < interval
-    ) {
+    if (elapsed - lastFlushTimeRef.current < interval) {
       return;
     }
 

@@ -60,7 +60,16 @@ export function DiagnosticsPanel() {
       return;
     }
     const update = () => {
-      updateAudioDiagnostics(neptuneAudio.getDiagnostics());
+      const next = neptuneAudio.getDiagnostics();
+      const current = useSimStore.getState().diagnostics;
+      if (
+        current.audioState === next.audioState &&
+        current.audioSampleRate === next.audioSampleRate &&
+        current.audioActiveVoices === next.audioActiveVoices
+      ) {
+        return;
+      }
+      updateAudioDiagnostics(next);
     };
     update();
     const timer = window.setInterval(update, 250);

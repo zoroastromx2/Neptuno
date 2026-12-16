@@ -179,6 +179,18 @@ test("Triton uses its real orbital radius and transit duration", () => {
   );
 });
 
+test("Triton event search finds events beyond the one-year horizon", () => {
+  const forward = findTritonEvent(0, "TRANSIT_SHADOW", 1);
+  assert.ok(forward);
+  if (!forward) return;
+  assert.ok(forward.midEpochMs > J2000_EPOCH_MS + 365 * MS_PER_DAY);
+
+  const backward = findTritonEvent(0, "TRANSIT_SHADOW", -1);
+  assert.ok(backward);
+  if (!backward) return;
+  assert.ok(backward.midEpochMs < J2000_EPOCH_MS - 365 * MS_PER_DAY);
+});
+
 test("Neptune surface radius matches its oblate spheroid", () => {
   const northAxis = new Vector3(0, 1, 0).applyQuaternion(
     NEPTUNE_GROUP_QUATERNION,

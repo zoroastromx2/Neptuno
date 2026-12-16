@@ -381,7 +381,9 @@ export function EventsEphemerisPanel() {
                   min
                 </span>
                 <span>
-                  Lat. Sombra{" "}
+                  {lastFoundTritonEvent.kind === "TRANSIT_SHADOW"
+                    ? "Lat. Sombra"
+                    : "Lat. Tritón"}{" "}
                   {formatSignedDegrees(
                     lastFoundTritonEvent.shadowLatitudeDeg,
                   )}

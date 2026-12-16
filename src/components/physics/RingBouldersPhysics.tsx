@@ -13,6 +13,7 @@ import {
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
   ADAMS_ARCS,
+  ADAMS_BOULDER_COUNT,
   ADAMS_RING_RADIUS_WORLD,
   NEPTUNE_GROUP_QUATERNION,
 } from "@/math/neptuneConstants";
@@ -66,12 +67,13 @@ function createJaggedIceGeometry(): THREE.BufferGeometry {
 }
 
 export function RingBouldersPhysics({
-  count = 180,
+  count = ADAMS_BOULDER_COUNT,
   axialTiltQuaternion,
 }: RingBouldersPhysicsProps) {
   const { isPaused } = useRapier();
   const rigidBodiesRef = useRef<(RapierRigidBody | null)[] | null>(null);
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  const bodySyncPendingRef = useRef(false);
   const showRingBoulders = useSimStore(
     (state) => state.showRingBoulders,
   );
@@ -105,6 +107,9 @@ export function RingBouldersPhysics({
     const bodies = rigidBodiesRef.current;
     if (!bodies) {
       return;
+    }
+    if (showRingBoulders) {
+      bodySyncPendingRef.current = true;
     }
     for (let index = 0; index < bodies.length; index += 1) {
       const body = bodies[index];
@@ -239,6 +244,9 @@ export function RingBouldersPhysics({
   );
 
   useFrame(() => {
+    if (!showRingBoulders) {
+      return;
+    }
     const mesh = meshRef.current;
     if (!mesh) {
       return;
@@ -246,6 +254,9 @@ export function RingBouldersPhysics({
     const bodies = rigidBodiesRef.current;
     const time = simClock.shaderTimeSec;
     const phase = resonanceClock.arcPhaseRad;
+    const syncCurrentTransforms =
+      isPaused || bodySyncPendingRef.current;
+    bodySyncPendingRef.current = false;
 
     for (let index = 0; index < orbits.length; index += 1) {
       const orbit = orbits[index];
@@ -274,7 +285,7 @@ export function RingBouldersPhysics({
 
       const body = bodies?.[index];
       if (body) {
-        if (isPaused || !showRingBoulders) {
+        if (syncCurrentTransforms) {
           body.setTranslation(scratch.position, true);
           body.setRotation(scratch.quaternion, true);
         }

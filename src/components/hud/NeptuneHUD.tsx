@@ -13,7 +13,9 @@ import {
 } from "@/audio/NeptuneAudioEngine";
 import {
   ADAMS_ARCS,
+  ADAMS_RING_RADIUS_WORLD,
   NEPTUNE_AXIAL_TILT_DEG,
+  NEPTUNE_RADIUS_WORLD,
 } from "@/math/neptuneConstants";
 import {
   formatDecimal,
@@ -612,7 +614,13 @@ export function NeptuneHUD() {
         </div>
 
         <div className="panel-footer">
-          <span>ARCOS ADAMS · 2,54 R<sub>N</sub></span>
+          <span>
+            ARCOS ADAMS ·{" "}
+            {formatDecimal(
+              ADAMS_RING_RADIUS_WORLD / NEPTUNE_RADIUS_WORLD,
+            )}{" "}
+            R<sub>N</sub>
+          </span>
           <span>{ADAMS_ARCS.map((arc) => arc.name).join(" · ")}</span>
         </div>
           </div>
