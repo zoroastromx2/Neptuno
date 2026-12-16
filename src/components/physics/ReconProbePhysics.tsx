@@ -48,9 +48,6 @@ const NEPTUNE_MU =
   ADAMS_ARC_ANGULAR_SPEED *
   ADAMS_ARC_ANGULAR_SPEED *
   Math.pow(ADAMS_RING_RADIUS, 3);
-const PROBE_AUDIO_MIN_RADIUS = NEPTUNE_EQ_RADIUS * 1.03;
-const PROBE_AUDIO_RADIUS_SPAN = NEPTUNE_EQ_RADIUS * 1.8;
-
 const CONTROL_CODES = new Set([
   "KeyW",
   "KeyS",
@@ -595,12 +592,6 @@ export function ReconProbePhysics() {
       circularSpeedScene * SCENE_SPEED_TO_KMS;
     const radialSpeedKms =
       radialSpeedScene * SCENE_SPEED_TO_KMS;
-    const altitudeNorm = MathUtils.clamp(
-      (dist - PROBE_AUDIO_MIN_RADIUS) /
-        PROBE_AUDIO_RADIUS_SPAN,
-      0,
-      1,
-    );
 
     let magneticFluxNorm = 0;
     const neptuneGroup = neptuneGroupRef.current;
@@ -610,10 +601,6 @@ export function ReconProbePhysics() {
         _pos,
         neptuneGroup,
         NEPTUNE_EQ_RADIUS,
-      );
-      neptuneAudio.updateEnvironment(
-        altitudeNorm,
-        magneticFluxNorm,
       );
     }
 

@@ -18,10 +18,6 @@ import {
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { mix, uniform, vec3 } from "three/tsl";
 import {
-  NEPTUNE_RADIUS_WORLD,
-  computeMagneticFluxAtProbe,
-} from "@/math/neptuneConstants";
-import {
   VOYAGER_DUST_CROSSINGS,
   VOYAGER_MILESTONES,
   VOYAGER_TRAJECTORY,
@@ -38,8 +34,6 @@ import { useSimStore } from "@/store/useSimStore";
 import { useSceneSystem } from "./SceneContext";
 
 const FORWARD = new Vector3(0, 0, 1);
-const PROBE_AUDIO_MIN_RADIUS = NEPTUNE_RADIUS_WORLD * 1.03;
-const PROBE_AUDIO_RADIUS_SPAN = NEPTUNE_RADIUS_WORLD * 1.8;
 const VOYAGER_MODEL_URL = assetPath("/models/voyager_2.glb");
 const VOYAGER_MODEL_TARGET_LENGTH = 4.5;
 
@@ -94,7 +88,7 @@ function VoyagerGLBModel() {
 
 export function Voyager1989Flyby() {
   const camera = useThree((state) => state.camera);
-  const { neptuneGroupRef, voyagerInstrumentRef } = useSceneSystem();
+  const { voyagerInstrumentRef } = useSceneSystem();
 
   const voyagerPlaying = useSimStore((state) => state.voyagerPlaying);
   const voyagerSpeed = useSimStore((state) => state.voyagerSpeed);
@@ -296,22 +290,6 @@ export function Voyager1989Flyby() {
       }
     }
 
-    const neptuneGroup = neptuneGroupRef.current;
-    if (neptuneGroup) {
-      const distanceFromCenter = scratch.shipPosition.length();
-      const altitudeNorm = MathUtils.clamp(
-        (distanceFromCenter - PROBE_AUDIO_MIN_RADIUS) /
-          PROBE_AUDIO_RADIUS_SPAN,
-        0,
-        1,
-      );
-      const magneticFlux = computeMagneticFluxAtProbe(
-        scratch.shipPosition,
-        neptuneGroup,
-        NEPTUNE_RADIUS_WORLD,
-      );
-      neptuneAudio.updateEnvironment(altitudeNorm, magneticFlux);
-    }
   });
 
   return (

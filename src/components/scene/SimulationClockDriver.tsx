@@ -1,8 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
-import { useFrame } from "@react-three/fiber";
-import { getVoyagerEpochMs } from "@/data/voyager1989Mission";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Vector3 } from "three";
+import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
+import {
+  getVoyagerEpochMs,
+  getVoyagerPosition,
+} from "@/data/voyager1989Mission";
+import {
+  NEPTUNE_RADIUS_WORLD,
+  computeMagneticFluxAtProbe,
+} from "@/math/neptuneConstants";
 import { updateResonanceClock } from "@/math/resonanceClock";
 import {
   computeNeptuneSunDirection,
@@ -15,8 +24,12 @@ import {
 } from "@/math/simClock";
 import { uSimShaderTime } from "@/shaders/tsl/simTimeUniform";
 import { useSimStore } from "@/store/useSimStore";
+import { useSceneSystem } from "./SceneContext";
 
 const VOYAGER_MISSION_MINUTES = 630;
+const AUDIO_MIN_RADIUS = NEPTUNE_RADIUS_WORLD * 1.03;
+const AUDIO_RADIUS_SPAN = NEPTUNE_RADIUS_WORLD * 1.8;
+const _audioPosition = new Vector3();
 
 function dampedShaderRate(rateSecPerSec: number): number {
   if (rateSecPerSec === 0) {
@@ -32,6 +45,9 @@ function dampedShaderRate(rateSecPerSec: number): number {
 }
 
 export function SimulationClockDriver() {
+  const camera = useThree((state) => state.camera);
+  const { neptuneGroupRef, probeBodyRef } = useSceneSystem();
+
   useEffect(() => {
     setSimClockEpoch(Date.now());
     uSimShaderTime.value = simClock.shaderTimeSec;
@@ -76,6 +92,41 @@ export function SimulationClockDriver() {
       liveSunDirection,
     );
     uSimShaderTime.value = simClock.shaderTimeSec;
+
+    if (state.cameraMode === "VOYAGER_1989") {
+      getVoyagerPosition(state.voyagerProgress, _audioPosition);
+    } else if (state.cameraMode === "PILOT_PROBE") {
+      const probeBody = probeBodyRef.current;
+      if (probeBody) {
+        const translation = probeBody.translation();
+        _audioPosition.set(
+          translation.x,
+          translation.y,
+          translation.z,
+        );
+      } else {
+        _audioPosition.copy(camera.position);
+      }
+    } else {
+      _audioPosition.copy(camera.position);
+    }
+
+    const distance = _audioPosition.length();
+    const altitudeNorm = Math.max(
+      0,
+      Math.min(1, (distance - AUDIO_MIN_RADIUS) / AUDIO_RADIUS_SPAN),
+    );
+    let magneticFlux = 0;
+    const neptuneGroup = neptuneGroupRef.current;
+    if (neptuneGroup) {
+      neptuneGroup.updateWorldMatrix(true, false);
+      magneticFlux = computeMagneticFluxAtProbe(
+        _audioPosition,
+        neptuneGroup,
+        NEPTUNE_RADIUS_WORLD,
+      );
+    }
+    neptuneAudio.updateEnvironment(altitudeNorm, magneticFlux);
   }, -10);
 
   return null;
