@@ -287,6 +287,14 @@ export function NeptuneHUD() {
   const [consoleOpen, setConsoleOpen] = useState(true);
 
   useEffect(() => {
+    if (
+      window.matchMedia("(max-width: 820px), (max-height: 500px)").matches
+    ) {
+      setConsoleOpen(false);
+    }
+  }, []);
+
+  useEffect(() => {
     neptuneAudio.setMasterVolume(masterVolume);
   }, [masterVolume]);
 
