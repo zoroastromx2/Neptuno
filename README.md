@@ -56,9 +56,30 @@ npm run build
 npm start
 ```
 
-`npm run build` genera la exportación estática en `out/`. `npm start` sirve esa carpeta con un servidor Node sin dependencias en `http://localhost:3000`; puedes cambiar el puerto con `PORT=4173 npm start`. No uses `next start` con `output: "export"`.
+`npm run build` genera la exportación estática en `out/`. `npm start` sirve esa carpeta con un servidor Node sin dependencias en `http://localhost:3000`. No uses `next start` con `output: "export"`.
 
-Para probar el mismo `basePath` de GitHub Pages en local:
+Cambiar el puerto en PowerShell:
+
+```powershell
+$env:PORT = "4173"
+npm start
+```
+
+En bash:
+
+```bash
+PORT=4173 npm start
+```
+
+Para probar el mismo `basePath` de GitHub Pages en local, en PowerShell:
+
+```powershell
+$env:NEXT_PUBLIC_BASE_PATH = "/Neptuno"
+npm run build
+npm start
+```
+
+En bash:
 
 ```bash
 NEXT_PUBLIC_BASE_PATH=/Neptuno npm run build
@@ -73,7 +94,7 @@ NEXT_PUBLIC_BASE_PATH=/Neptuno npm start
 | `npm run build` | Genera la exportación estática en `out/`. |
 | `npm start` | Sirve `out/` localmente con Node.js. |
 | `npm run typecheck` | Ejecuta `tsc --noEmit`. |
-| `npm test` | Compila y ejecuta las pruebas de matemáticas, eventos, tienda y física con el runner de Node.js. |
+| `npm test` | Compila y ejecuta las pruebas de matemáticas, eventos, tienda, sonda y servidor estático con el runner de Node.js. |
 
 ### Pruebas
 
@@ -81,7 +102,7 @@ NEXT_PUBLIC_BASE_PATH=/Neptuno npm start
 npm test
 ```
 
-Las pruebas compilan con TypeScript a `.test-dist/` y se ejecutan con `node --test`. Cubren el solver de Kepler, las estaciones de Neptuno, el radio y las duraciones reales de eventos de Tritón, el reloj de resonancia, los botones de eventos anterior/siguiente, la pausa al entrar en Voyager y el bloqueo de velocidad en el modo piloto.
+Las pruebas compilan con TypeScript a `.test-dist/` y se ejecutan con `node --test`. Cubren el solver de Kepler, las estaciones de Neptuno, el radio y las duraciones reales de eventos de Tritón, el reloj de resonancia, los botones de eventos anterior/siguiente, la coherencia de velocidad de la sonda, el apuntado a estrellas guía, la sincronización de Voyager, la pausa al entrar en Voyager, el bloqueo de velocidad en el modo piloto y el servidor estático local.
 
 ### Despliegue
 
@@ -139,9 +160,30 @@ npm run build
 npm start
 ```
 
-`npm run build` creates the static export in `out/`. `npm start` serves it with a dependency-free Node.js server at `http://localhost:3000`; set another port with `PORT=4173 npm start`. Do not use `next start` with `output: "export"`.
+`npm run build` creates the static export in `out/`. `npm start` serves it with a dependency-free Node.js server at `http://localhost:3000`. Do not use `next start` with `output: "export"`.
 
-To preview the GitHub Pages `basePath` locally:
+Change the port in PowerShell:
+
+```powershell
+$env:PORT = "4173"
+npm start
+```
+
+In bash:
+
+```bash
+PORT=4173 npm start
+```
+
+To preview the GitHub Pages `basePath` locally, in PowerShell:
+
+```powershell
+$env:NEXT_PUBLIC_BASE_PATH = "/Neptuno"
+npm run build
+npm start
+```
+
+In bash:
 
 ```bash
 NEXT_PUBLIC_BASE_PATH=/Neptuno npm run build
@@ -156,7 +198,7 @@ NEXT_PUBLIC_BASE_PATH=/Neptuno npm start
 | `npm run build` | Creates the static export in `out/`. |
 | `npm start` | Serves `out/` locally with Node.js. |
 | `npm run typecheck` | Runs `tsc --noEmit`. |
-| `npm test` | Compiles and runs the math, event, store, and physics tests with Node's test runner. |
+| `npm test` | Compiles and runs the math, event, store, probe, and static-server tests with Node's test runner. |
 
 ### Tests
 
@@ -164,7 +206,7 @@ NEXT_PUBLIC_BASE_PATH=/Neptuno npm start
 npm test
 ```
 
-Tests compile with TypeScript into `.test-dist/` and run with `node --test`. They cover the Kepler solver, Neptune seasons, real Triton radius and event durations, the resonance clock, previous/next event buttons, pausing when entering Voyager mode, and locked time rate in pilot mode.
+Tests compile with TypeScript into `.test-dist/` and run with `node --test`. They cover the Kepler solver, Neptune seasons, real Triton radius and event durations, the resonance clock, previous/next event buttons, probe speed consistency, guide-star aiming, Voyager progress sync, pausing when entering Voyager mode, locked time rate in pilot mode, and the local static preview server.
 
 ### Deployment
 
