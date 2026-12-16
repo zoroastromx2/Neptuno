@@ -11,6 +11,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Group, Vector3 } from "three";
+import { NeptuneAudioEngine } from "@/audio/NeptuneAudioEngine";
 import { getMoonById } from "@/data/neptuneMoonsCatalog";
 import {
   computeMoonPosition3D,
@@ -51,10 +52,13 @@ import {
   MS_PER_DAY,
   SIM_RATE_PRESETS,
   formatSimRateLabel,
+  setSimClockEpoch,
   simClock,
+  syncInitialSimClock,
 } from "@/math/simClock";
 import { findTritonEvent } from "@/math/tritonEventFinder";
 import {
+  advanceVoyagerProgress,
   shouldSyncVoyagerProgress,
   voyagerRuntime,
 } from "@/data/voyager1989Mission";
@@ -301,6 +305,15 @@ test("Date jump exits Voyager mode instead of being overwritten", () => {
   assert.equal(simClock.epochMs, target);
 });
 
+test("Clock startup only applies before an explicit time jump", () => {
+  setSimClockEpoch(J2000_EPOCH_MS);
+  syncInitialSimClock(1, J2000_EPOCH_MS + 5_000);
+  assert.equal(simClock.epochMs, J2000_EPOCH_MS);
+  syncInitialSimClock(0, J2000_EPOCH_MS + 5_000);
+  assert.equal(simClock.epochMs, J2000_EPOCH_MS + 5_000);
+  setSimClockEpoch(J2000_EPOCH_MS);
+});
+
 test("Ephemeris selection clears after LIVE or rate changes", () => {
   resetStore();
   const store = () => useSimStore.getState();
@@ -354,6 +367,16 @@ test("Voyager store sync is throttled while playing", () => {
   );
 });
 
+test("Voyager playback clamps large frame deltas", () => {
+  const normal = advanceVoyagerProgress(0.1, 0.028, 0.016);
+  assert.ok(Math.abs(normal - (0.1 + 0.028 * 0.016)) < 1e-12);
+  const resumedTab = advanceVoyagerProgress(0.1, 0.028, 30);
+  assert.ok(
+    Math.abs(resumedTab - (0.1 + 0.028 * 0.1)) < 1e-12,
+  );
+  assert.equal(advanceVoyagerProgress(0.99, 0.084, 10), 1);
+});
+
 test("Guide-star aiming clears focus and is ignored in Voyager", () => {
   resetStore();
   const store = () => useSimStore.getState();
@@ -378,6 +401,33 @@ test("Date jump clears guide-star lock", () => {
   assert.notEqual(store().starLookTargetDir, null);
   store().jumpToEpochMs(J2000_EPOCH_MS + MS_PER_DAY);
   assert.equal(store().starLookTargetDir, null);
+});
+
+test("Disabling audio before init resolves keeps the gain off", async () => {
+  const engine = new NeptuneAudioEngine();
+  let resolveInit = () => {};
+  engine.init = () =>
+    new Promise<void>((resolve) => {
+      resolveInit = () => resolve();
+    });
+  const targets: number[] = [];
+  Object.assign(engine as unknown as Record<string, unknown>, {
+    ctx: { currentTime: 0 },
+    masterGain: {
+      gain: {
+        cancelScheduledValues: () => undefined,
+        setTargetAtTime: (target: number) => {
+          targets.push(target);
+        },
+      },
+    },
+  });
+
+  const enabling = engine.setEnabled(true);
+  const disabling = engine.setEnabled(false);
+  resolveInit();
+  await Promise.all([enabling, disabling]);
+  assert.equal(targets[targets.length - 1], 0.0001);
 });
 
 test("Audio magnetic flux decreases with distance", () => {
@@ -482,6 +532,23 @@ test("Voyager shortcut opens at periapsis, paused", () => {
   assert.equal(store().activeMilestoneId, "periapsis");
   assert.equal(store().voyagerPlaying, false);
   assert.equal(voyagerRuntime.progress, 0.48);
+});
+
+test("Voyager play restarts from the start after reaching the end", () => {
+  resetStore();
+  const store = () => useSimStore.getState();
+  store().setVoyagerProgress(1);
+  store().setActiveMilestoneId("triton_flyby");
+  store().setVoyagerPlaying(true);
+  assert.equal(store().voyagerProgress, 0);
+  assert.equal(voyagerRuntime.progress, 0);
+  assert.equal(store().voyagerPlaying, true);
+  assert.equal(store().activeMilestoneId, "approach");
+
+  store().setVoyagerProgress(0.5);
+  store().setVoyagerPlaying(false);
+  assert.equal(store().voyagerProgress, 0.5);
+  assert.equal(store().voyagerPlaying, false);
 });
 
 test("Voyager seek actions keep runtime and store in sync", () => {

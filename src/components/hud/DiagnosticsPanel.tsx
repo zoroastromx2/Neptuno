@@ -70,6 +70,7 @@ export function DiagnosticsPanel() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
+        useSimStore.getState().photoMode ||
         event.code !== "Backquote" ||
         event.repeat ||
         event.metaKey ||

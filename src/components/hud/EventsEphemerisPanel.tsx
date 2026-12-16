@@ -124,6 +124,7 @@ export function EventsEphemerisPanel() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
+        useSimStore.getState().photoMode ||
         event.code !== "KeyT" ||
         event.repeat ||
         event.metaKey ||

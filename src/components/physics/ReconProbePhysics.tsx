@@ -218,6 +218,9 @@ export function ReconProbePhysics() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         cameraModeRef.current !== "PILOT_PROBE" ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
         isTextInput(event.target)
       ) {
         return;

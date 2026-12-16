@@ -297,6 +297,7 @@ export function NeptuneHUD() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
+        useSimStore.getState().photoMode ||
         event.code !== "KeyC" ||
         event.repeat ||
         event.metaKey ||
@@ -332,6 +333,7 @@ export function NeptuneHUD() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
+        useSimStore.getState().photoMode ||
         event.code !== "KeyG" ||
         event.repeat ||
         event.metaKey ||
@@ -353,6 +355,7 @@ export function NeptuneHUD() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
+        useSimStore.getState().photoMode ||
         event.code !== "KeyL" ||
         event.repeat ||
         event.metaKey ||

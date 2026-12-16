@@ -22,6 +22,7 @@ import {
   MS_PER_DAY,
   setSimClockEpoch,
   simClock,
+  syncInitialSimClock,
 } from "@/math/simClock";
 import { uSimShaderTime } from "@/shaders/tsl/simTimeUniform";
 import { useSimStore } from "@/store/useSimStore";
@@ -50,9 +51,7 @@ export function SimulationClockDriver() {
   const { neptuneGroupRef, probeBodyRef } = useSceneSystem();
 
   useEffect(() => {
-    if (useSimStore.getState().timeWarpVersion === 0) {
-      setSimClockEpoch(Date.now());
-    }
+    syncInitialSimClock(useSimStore.getState().timeWarpVersion);
     uSimShaderTime.value = simClock.shaderTimeSec;
   }, []);
 

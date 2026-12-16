@@ -461,7 +461,18 @@ export const useSimStore = create<SimState>((set) => ({
     voyagerRuntime.progress = clamped;
     set({ voyagerProgress: clamped });
   },
-  setVoyagerPlaying: (voyagerPlaying) => set({ voyagerPlaying }),
+  setVoyagerPlaying: (voyagerPlaying) =>
+    set((state) => {
+      if (voyagerPlaying && state.voyagerProgress >= 1) {
+        voyagerRuntime.progress = 0;
+        return {
+          voyagerPlaying,
+          voyagerProgress: 0,
+          activeMilestoneId: VOYAGER_MILESTONES[0].id,
+        };
+      }
+      return { voyagerPlaying };
+    }),
   setVoyagerSpeed: (voyagerSpeed) =>
     set({ voyagerSpeed: Math.max(0.001, Math.min(0.3, voyagerSpeed)) }),
   setActiveMilestoneId: (activeMilestoneId) => set({ activeMilestoneId }),

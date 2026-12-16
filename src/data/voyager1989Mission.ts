@@ -303,6 +303,17 @@ export function shouldSyncVoyagerProgress(
   );
 }
 
+export function advanceVoyagerProgress(
+  progress: number,
+  speed: number,
+  deltaSeconds: number,
+): number {
+  return Math.min(
+    1,
+    progress + speed * Math.min(deltaSeconds, 0.1),
+  );
+}
+
 export function formatVoyagerScet(progress: number): string {
   const totalSeconds = Math.round(getVoyagerMissionMinutes(progress) * 60);
   const hours = Math.floor(totalSeconds / 3600);

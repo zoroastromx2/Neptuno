@@ -21,6 +21,7 @@ import {
   VOYAGER_DUST_CROSSINGS,
   VOYAGER_MILESTONES,
   VOYAGER_TRAJECTORY,
+  advanceVoyagerProgress,
   formatVoyagerMilestoneTime,
   getVoyagerArc,
   getVoyagerMilestoneAtProgress,
@@ -216,10 +217,10 @@ export function Voyager1989Flyby() {
     }
 
     if (voyagerPlaying) {
-      const dt = Math.min(delta, 0.1);
-      progressRef.current = Math.min(
-        1,
-        progressRef.current + voyagerSpeed * dt,
+      progressRef.current = advanceVoyagerProgress(
+        progressRef.current,
+        voyagerSpeed,
+        delta,
       );
       if (progressRef.current >= 1) {
         setVoyagerPlaying(false);

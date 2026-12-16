@@ -18,6 +18,15 @@ export function setSimClockEpoch(epochMs: number): void {
   simClock.daysSinceJ2000 = (epochMs - J2000_EPOCH_MS) / MS_PER_DAY;
 }
 
+export function syncInitialSimClock(
+  timeWarpVersion: number,
+  nowMs = Date.now(),
+): void {
+  if (timeWarpVersion === 0) {
+    setSimClockEpoch(nowMs);
+  }
+}
+
 export interface SimRatePreset {
   value: number;
   label: string;

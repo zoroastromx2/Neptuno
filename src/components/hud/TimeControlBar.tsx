@@ -98,6 +98,7 @@ export function TimeControlBar() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
+        useSimStore.getState().photoMode ||
         event.repeat ||
         event.metaKey ||
         event.ctrlKey ||
