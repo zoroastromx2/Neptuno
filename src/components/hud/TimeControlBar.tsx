@@ -295,9 +295,10 @@ export function TimeControlBar() {
           }`}
           onClick={handleOuterBoost}
           aria-pressed={outerMoonSpeedMultiplier > 1}
-          title="Acelerar únicamente las lunas exteriores"
+          aria-label={`Acelerar lunas exteriores menores (sin Tritón): ${outerMoonSpeedMultiplier}×`}
+          title="Acelerar solo las lunas exteriores menores (sin Tritón)"
         >
-          EXT {outerMoonSpeedMultiplier}×
+          EXT menores {outerMoonSpeedMultiplier}×
         </button>
         <button
           type="button"
