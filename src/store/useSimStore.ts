@@ -317,6 +317,7 @@ export const useSimStore = create<SimState>((set) => ({
           activeMilestoneId: "approach",
           selectedMoonId: null,
           cameraPresetRequest: null,
+          isPaused: false,
         };
       }
       if (cameraMode === "TRITON") {
