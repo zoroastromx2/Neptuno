@@ -9,6 +9,7 @@ import {
   formatSimRateLabel,
   simClock,
 } from "@/math/simClock";
+import { PROBE_TIME_SCALE } from "@/math/neptuneConstants";
 import { formatUtc, isTextInput } from "@/lib/format";
 import { useSimStore } from "@/store/useSimStore";
 
@@ -149,12 +150,14 @@ export function TimeControlBar() {
   }, []);
 
   const isLiveActive = isLiveRealTime && !isPaused;
-  const rateLabel = formatRateLabel(
-    simRateSecPerSec,
-    isPaused,
-    isLiveRealTime,
-  );
   const isPiloting = cameraMode === "PILOT_PROBE";
+  const rateLabel = isPiloting
+    ? `×${PROBE_TIME_SCALE} tiempo simulado`
+    : formatRateLabel(
+        simRateSecPerSec,
+        isPaused,
+        isLiveRealTime,
+      );
 
   const handlePause = () => {
     const state = useSimStore.getState();
@@ -316,7 +319,7 @@ export function TimeControlBar() {
 
       {isPiloting ? (
         <div className="time-physics-badge">
-          Piloto 6-DOF: física en tiempo real
+          Piloto 6-DOF: ×{PROBE_TIME_SCALE} tiempo simulado
         </div>
       ) : null}
 

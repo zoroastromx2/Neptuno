@@ -41,6 +41,13 @@ export const TRITON_SEMI_MAJOR_AXIS_WORLD =
 export const SIM_ORBIT_BOOST = 180;
 export const TRITON_ORBIT_PERIOD_WORLD_S =
   Math.abs(TRITON_ORBIT_PERIOD_S) / SIM_ORBIT_BOOST;
+export const NEPTUNE_MU_KM3_S2 = 6.835e6;
+export const NEPTUNE_MU_WORLD =
+  NEPTUNE_MU_KM3_S2 / KM_PER_UNIT ** 3;
+// 1 real second of pilot flight represents 513 simulation seconds.
+export const PROBE_TIME_SCALE = 513;
+export const PROBE_MU_WORLD =
+  NEPTUNE_MU_WORLD * PROBE_TIME_SCALE ** 2;
 
 export const NEPTUNE_GROUP_QUATERNION = new Quaternion().setFromAxisAngle(
   new Vector3(0, 0, 1),
@@ -134,7 +141,6 @@ export const ADAMS_ARCS: readonly AdamsArcDefinition[] = [
 
 export const ADAMS_RING_RADIUS_WORLD =
   RING_DEFINITIONS[RING_DEFINITIONS.length - 1].radiusRn * NEPTUNE_RADIUS_WORLD;
-export const ADAMS_ARC_ANGULAR_SPEED = 0.085;
 export const NEPTUNE_POLAR_RADIUS_RATIO =
   NEPTUNE_POLAR_RADIUS_WORLD / NEPTUNE_RADIUS_WORLD;
 

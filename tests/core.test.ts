@@ -7,9 +7,14 @@ import {
   solveEccentricAnomaly,
 } from "@/math/keplerSolver";
 import {
+  ADAMS_RING_RADIUS_WORLD,
+  KM_PER_UNIT,
   NEPTUNE_GROUP_QUATERNION,
+  NEPTUNE_MU_KM3_S2,
   NEPTUNE_POLAR_RADIUS_WORLD,
   NEPTUNE_RADIUS_WORLD,
+  PROBE_MU_WORLD,
+  PROBE_TIME_SCALE,
   TRITON_SEMI_MAJOR_AXIS_WORLD,
   computeTritonPosition3D,
   getNeptuneSurfaceRadius,
@@ -146,6 +151,20 @@ test("Neptune surface radius matches its oblate spheroid", () => {
   );
 });
 
+test("Pilot probe speed matches its declared simulation time scale", () => {
+  const radiusWorld = ADAMS_RING_RADIUS_WORLD + 2.0;
+  const worldSpeed = Math.sqrt(PROBE_MU_WORLD / radiusWorld);
+  const displayedSpeedKms =
+    worldSpeed * (KM_PER_UNIT / PROBE_TIME_SCALE);
+  const physicalSpeedKms = Math.sqrt(
+    NEPTUNE_MU_KM3_S2 / (radiusWorld * KM_PER_UNIT),
+  );
+  assert.ok(
+    Math.abs(displayedSpeedKms - physicalSpeedKms) < 1e-9,
+    `${displayedSpeedKms} vs ${physicalSpeedKms}`,
+  );
+});
+
 test("Adams arc phase wraps and repeats with its orbital period", () => {
   const phase = computeArcPhaseRad(1234.5);
   assert.ok(phase >= -Math.PI && phase <= Math.PI);
@@ -266,10 +285,10 @@ test("Pilot mode locks time rate and Voyager entry clears pause", () => {
   assert.equal(store().isPaused, false);
 
   store().setCameraMode("PILOT_PROBE");
-  assert.equal(store().simRateSecPerSec, 1);
+  assert.equal(store().simRateSecPerSec, PROBE_TIME_SCALE);
   store().setSimRate(86_400);
   store().stepSimRate(1);
   store().syncToLiveRealTime();
-  assert.equal(store().simRateSecPerSec, 1);
+  assert.equal(store().simRateSecPerSec, PROBE_TIME_SCALE);
   assert.equal(store().isLiveRealTime, false);
 });

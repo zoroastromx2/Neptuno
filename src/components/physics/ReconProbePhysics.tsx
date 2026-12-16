@@ -15,12 +15,13 @@ import {
   type PerspectiveCamera,
 } from "three";
 import {
-  ADAMS_ARC_ANGULAR_SPEED,
   ADAMS_RING_RADIUS_WORLD,
   KM_PER_UNIT,
   MAGNETIC_EQUATORIAL_FIELD_NT,
   NEPTUNE_GROUP_QUATERNION,
   NEPTUNE_RADIUS_WORLD,
+  PROBE_MU_WORLD,
+  PROBE_TIME_SCALE,
   computeMagneticFluxAtProbe,
   getNeptuneSurfaceRadius,
 } from "@/math/neptuneConstants";
@@ -43,13 +44,9 @@ const SAS_ANGULAR_EPS = 0.005;
 const SAS_VELOCITY_EPS = 0.001;
 const SAS_VISUAL_ANGULAR = 0.35;
 const SAS_VISUAL_VELOCITY = 0.006;
-const SCENE_SPEED_TO_KMS = 4.826;
+const PROBE_SPEED_TO_KMS = KM_PER_UNIT / PROBE_TIME_SCALE;
 const ADAMS_RING_RADIUS = ADAMS_RING_RADIUS_WORLD;
 const NEPTUNE_EQ_RADIUS = NEPTUNE_RADIUS_WORLD;
-const NEPTUNE_MU =
-  ADAMS_ARC_ANGULAR_SPEED *
-  ADAMS_ARC_ANGULAR_SPEED *
-  Math.pow(ADAMS_RING_RADIUS, 3);
 const CONTROL_CODES = new Set([
   "KeyW",
   "KeyS",
@@ -154,7 +151,7 @@ export function ReconProbePhysics() {
   const probeStart = useMemo(() => {
     const radius = ADAMS_RING_RADIUS + 2.0;
     const theta = 0.18;
-    const speed = Math.sqrt(NEPTUNE_MU / radius);
+    const speed = Math.sqrt(PROBE_MU_WORLD / radius);
     const position = new Vector3(
       Math.cos(theta) * radius,
       0.35,
@@ -293,7 +290,7 @@ export function ReconProbePhysics() {
       const invR3 = 1.0 / (r2 * dist);
       _force
         .copy(_pos)
-        .multiplyScalar(-(NEPTUNE_MU * mass) * invR3);
+        .multiplyScalar(-(PROBE_MU_WORLD * mass) * invR3);
     }
 
     const isPiloting =
@@ -413,7 +410,7 @@ export function ReconProbePhysics() {
       }
 
       _tangent.crossVectors(_angMom, _rHat).normalize();
-      const circularSpeed = Math.sqrt(NEPTUNE_MU / dist);
+      const circularSpeed = Math.sqrt(PROBE_MU_WORLD / dist);
       _vCirc.copy(_tangent).multiplyScalar(circularSpeed);
 
       _velErr.copy(_vCirc).sub(_vel);
@@ -577,14 +574,14 @@ export function ReconProbePhysics() {
       (dist - getNeptuneSurfaceRadius(_pos)) * KM_PER_UNIT,
     );
     const circularSpeedScene =
-      dist > 0.1 ? Math.sqrt(NEPTUNE_MU / dist) : 0;
+      dist > 0.1 ? Math.sqrt(PROBE_MU_WORLD / dist) : 0;
     const radialSpeedScene =
       dist > 0.1 ? _vel.dot(_pos) / dist : 0;
-    const speedKms = speedScene * SCENE_SPEED_TO_KMS;
+    const speedKms = speedScene * PROBE_SPEED_TO_KMS;
     const circularSpeedKms =
-      circularSpeedScene * SCENE_SPEED_TO_KMS;
+      circularSpeedScene * PROBE_SPEED_TO_KMS;
     const radialSpeedKms =
-      radialSpeedScene * SCENE_SPEED_TO_KMS;
+      radialSpeedScene * PROBE_SPEED_TO_KMS;
 
     let magneticFluxNorm = 0;
     const neptuneGroup = neptuneGroupRef.current;

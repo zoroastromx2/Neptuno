@@ -18,6 +18,7 @@ import {
   buildTritonShadowCameraPreset,
   type CameraPresetRequest,
 } from "@/math/ephemerisCamera";
+import { PROBE_TIME_SCALE } from "@/math/neptuneConstants";
 import {
   MS_PER_DAY,
   SIM_RATE_PRESETS,
@@ -298,7 +299,7 @@ export const useSimStore = create<SimState>((set) => ({
           selectedMoonId: null,
           voyagerOpticalView: false,
           cameraPresetRequest: null,
-          simRateSecPerSec: 1,
+          simRateSecPerSec: PROBE_TIME_SCALE,
           isLiveRealTime: false,
           isPaused: false,
         };

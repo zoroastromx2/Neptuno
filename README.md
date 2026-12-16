@@ -30,7 +30,7 @@ La experiencia integra un entorno de gravedad cero en **Rapier (`@react-three/ra
 * **Neptuno (TSL + WebGPU):** esferoide oblato real, inclinación axial de `28.32°`, vientos zonales procedurales, Gran Mancha Oscura, nubes cirros de metano con sombras, paletas de color real calibrada y contraste Voyager 2, y auroras magnéticas con dipolo inclinado `47°` y desplazado `0.55 R_N`.
 * **Anillos y arcos del Anillo Adams:** perfiles radiales para Galle, Le Verrier, Lassell, Arago y Adams; cuatro arcos resonantes (Fraternité, Égalité, Liberté y Courage); dispersión frontal de Mie y sombra oblata de Neptuno. Los bloques de hielo siguen el mismo reloj de resonancia que los arcos y colisionan con la sonda mediante Rapier.
 * **Tritón:** órbita retrógrada con inclinación real `156.885°`, radio orbital real (`354,759 km`), casquete polar de nitrógeno, terreno procedural, sombra de tránsito y luz rebotada de Neptuno.
-* **Sonda de reconocimiento 6-DOF:** impulsores RCS, estabilizador orbital (SAS), gravedad central, colisiones y telemetría en tiempo real.
+* **Sonda de reconocimiento 6-DOF:** impulsores RCS, estabilizador orbital (SAS), gravedad central, colisiones y telemetría en km/s coherente con el reloj de simulación; el pilotaje usa una escala temporal declarada de ×513.
 * **Sobrevuelo Voyager 2 (25 de agosto de 1989):** trayectoria polar 3D con periapsis a `4,950 km`, encuentro con Tritón a `39,800 km`, cinco hitos interactivos, modelo 3D de Voyager 2 y vista de cámara ISS con lentes WAC/NAC y filtro Vidicon.
 * **Audio sintetizado:** viento supersónico de metano, ondas de plasma magnetosféricas, propulsores RCS, impactos de hielo y señales de interfaz.
 * **Navegación celeste y HUD:** constelaciones, Star Tracker con estrellas guía, cuadrículas eclíptica/galáctica, catálogo de lunas, control de tiempo y panel de eventos y efemérides.
@@ -113,7 +113,7 @@ It includes a zero-gravity **Rapier (`@react-three/rapier`)** scene with a pilot
 * **Neptune (TSL + WebGPU):** real oblate spheroid, `28.32°` axial tilt, procedural zonal winds, Great Dark Spot, methane cirrus clouds with shadows, calibrated true-color and Voyager 2 palettes, and magnetic auroras from a `47°` tilted, `0.55 R_N` offset dipole.
 * **Adams Ring and arcs:** radial profiles for Galle, Le Verrier, Lassell, Arago, and Adams; four resonant arcs (Fraternité, Égalité, Liberté, and Courage); Mie forward scattering and Neptune's oblate shadow. Ice blocks follow the same resonance clock as the drawn arcs and collide with the probe through Rapier.
 * **Triton:** retrograde orbit with real `156.885°` inclination and real orbital radius (`354,759 km`), nitrogen polar cap, procedural terrain, transit shadow, and Neptune-shine.
-* **6-DOF recon probe:** RCS thrusters, orbital stabilizer (SAS), central gravity, collisions, and live telemetry.
+* **6-DOF recon probe:** RCS thrusters, orbital stabilizer (SAS), central gravity, collisions, and km/s telemetry consistent with the simulation clock; piloting uses a declared ×513 time scale.
 * **Voyager 2 flyby (August 25, 1989):** polar 3D trajectory with a `4,950 km` periapsis, Triton encounter at `39,800 km`, five interactive milestones, Voyager 2 3D model, and ISS camera view with WAC/NAC lenses and a Vidicon filter.
 * **Synthesized audio:** supersonic methane wind, magnetospheric plasma waves, RCS thrusters, ice impacts, and UI cues.
 * **Celestial navigation and HUD:** constellations, Star Tracker guide stars, ecliptic/galactic grids, moon catalog, time controls, and events/ephemeris panel.
