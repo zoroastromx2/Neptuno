@@ -348,6 +348,7 @@ export const useSimStore = create<SimState>((set) => ({
       simRateSecPerSec,
       isLiveRealTime: false,
       isPaused: false,
+      activeEphemerisId: null,
     });
   },
   stepSimRate: (direction) => {
@@ -372,6 +373,7 @@ export const useSimStore = create<SimState>((set) => ({
         simRateSecPerSec: rates[nextIndex],
         isLiveRealTime: false,
         isPaused: false,
+        activeEphemerisId: null,
       };
     });
   },
@@ -387,6 +389,7 @@ export const useSimStore = create<SimState>((set) => ({
         isLiveRealTime: true,
         isPaused: false,
         timeWarpVersion: state.timeWarpVersion + 1,
+        activeEphemerisId: null,
       };
     });
   },

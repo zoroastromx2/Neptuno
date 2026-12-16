@@ -193,6 +193,24 @@ test("Triton event buttons return distinct next and previous events", () => {
   assert.ok(Math.abs(back.midEpochMs - first.midEpochMs) < 1000);
 });
 
+test("Ephemeris selection clears after LIVE or rate changes", () => {
+  const store = () => useSimStore.getState();
+  store().setCameraMode("ORBIT");
+
+  store().jumpToEphemerisEvent("jwst_2022");
+  assert.equal(store().activeEphemerisId, "jwst_2022");
+  store().setSimRate(60);
+  assert.equal(store().activeEphemerisId, null);
+
+  store().jumpToEphemerisEvent("jwst_2022");
+  store().stepSimRate(1);
+  assert.equal(store().activeEphemerisId, null);
+
+  store().jumpToEphemerisEvent("jwst_2022");
+  store().syncToLiveRealTime();
+  assert.equal(store().activeEphemerisId, null);
+});
+
 test("Voyager seek actions keep runtime and store in sync", () => {
   const store = () => useSimStore.getState();
   store().setCameraMode("VOYAGER_1989");
