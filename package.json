@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --import ./tests/register.mjs --test .test-dist/tests/core.test.js"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

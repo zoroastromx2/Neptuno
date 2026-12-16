@@ -1,0 +1,162 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Vector3 } from "three";
+import { getMoonById } from "@/data/neptuneMoonsCatalog";
+import {
+  computeMoonPosition3D,
+  solveEccentricAnomaly,
+} from "@/math/keplerSolver";
+import {
+  TRITON_SEMI_MAJOR_AXIS_WORLD,
+  computeTritonPosition3D,
+} from "@/math/neptuneConstants";
+import {
+  EQUINOX_2046_DAYS,
+  NEPTUNE_ORBITAL_DAYS,
+  SOUTHERN_SOLSTICE_2005_DAYS,
+  computeSubSolarLatitudeDeg,
+  getNeptuneSeasonLabelEs,
+} from "@/math/neptuneSeasons";
+import {
+  ADAMS_ORBIT_PERIOD_DAYS,
+  computeArcPhaseRad,
+  resonanceClock,
+  updateResonanceClock,
+  wrapAngle,
+} from "@/math/resonanceClock";
+import {
+  J2000_EPOCH_MS,
+  MS_PER_DAY,
+} from "@/math/simClock";
+import { findTritonEvent } from "@/math/tritonEventFinder";
+import { useSimStore } from "@/store/useSimStore";
+
+test("Kepler solver converges for the most eccentric catalog moon", () => {
+  const nereid = getMoonById("nereid");
+  assert.ok(nereid);
+  if (!nereid) return;
+
+  for (const meanAnomaly of [-3, -0.5, 0, 1.2, 3]) {
+    const eccentricAnomaly = solveEccentricAnomaly(
+      meanAnomaly,
+      nereid.eccentricity,
+    );
+    const residual: number =
+      eccentricAnomaly -
+      nereid.eccentricity * Math.sin(eccentricAnomaly) -
+      wrapAngle(meanAnomaly);
+    assert.ok(Math.abs(residual) < 1e-6, `residual ${residual}`);
+  }
+
+  const position = computeMoonPosition3D(
+    nereid,
+    12.5,
+    new Vector3(),
+  );
+  assert.ok(Number.isFinite(position.length()) && position.length() > 0);
+});
+
+test("Neptune seasons match the 2005 solstice and 2046 equinox", () => {
+  const solsticeLatitude = computeSubSolarLatitudeDeg(
+    SOUTHERN_SOLSTICE_2005_DAYS,
+  );
+  assert.ok(
+    solsticeLatitude < -27.5 && solsticeLatitude > -28.5,
+    `solstice latitude ${solsticeLatitude}`,
+  );
+  assert.equal(
+    getNeptuneSeasonLabelEs(SOUTHERN_SOLSTICE_2005_DAYS),
+    "Verano Austral",
+  );
+
+  const equinoxLatitude = computeSubSolarLatitudeDeg(EQUINOX_2046_DAYS);
+  assert.ok(
+    Math.abs(equinoxLatitude) < 0.05,
+    `equinox latitude ${equinoxLatitude}`,
+  );
+  assert.equal(
+    getNeptuneSeasonLabelEs(EQUINOX_2046_DAYS),
+    "Equinoccio Otoño Sur",
+  );
+});
+
+test("Triton uses its real orbital radius and transit duration", () => {
+  for (const day of [-3781.118, 0, 16990]) {
+    const position = computeTritonPosition3D(day, new Vector3());
+    assert.ok(
+      Math.abs(position.length() - TRITON_SEMI_MAJOR_AXIS_WORLD) <
+        1e-6,
+    );
+  }
+
+  const nodeDay =
+    EQUINOX_2046_DAYS + (42 / 360) * NEPTUNE_ORBITAL_DAYS;
+  const transit = findTritonEvent(nodeDay, "TRANSIT_SHADOW", 1);
+  assert.ok(transit);
+  if (!transit) return;
+  assert.ok(
+    transit.durationMinutes > 120 && transit.durationMinutes < 240,
+    `duration ${transit.durationMinutes} min`,
+  );
+  assert.ok(
+    transit.startEpochMs < transit.midEpochMs &&
+      transit.midEpochMs < transit.endEpochMs,
+  );
+});
+
+test("Adams arc phase wraps and repeats with its orbital period", () => {
+  const phase = computeArcPhaseRad(1234.5);
+  assert.ok(phase >= -Math.PI && phase <= Math.PI);
+  const nextPeriod = computeArcPhaseRad(
+    1234.5 + ADAMS_ORBIT_PERIOD_DAYS,
+  );
+  assert.ok(Math.abs(wrapAngle(nextPeriod - phase)) < 1e-9);
+  assert.ok(
+    Math.abs(
+      computeArcPhaseRad(ADAMS_ORBIT_PERIOD_DAYS / 4) - Math.PI / 2,
+    ) < 1e-9,
+  );
+
+  updateResonanceClock(1234.5);
+  assert.ok(Math.abs(resonanceClock.arcPhaseRad - phase) < 1e-12);
+});
+
+test("Triton event buttons return distinct next and previous events", () => {
+  const nodeDay =
+    EQUINOX_2046_DAYS + (42 / 360) * NEPTUNE_ORBITAL_DAYS;
+  const store = () => useSimStore.getState();
+  store().setPaused(false);
+  store().setCameraMode("ORBIT");
+  store().jumpToEpochMs(J2000_EPOCH_MS + nodeDay * MS_PER_DAY);
+
+  store().searchAndJumpTritonEvent("TRANSIT_SHADOW", 1);
+  const first = store().lastFoundTritonEvent;
+  assert.ok(first);
+  if (!first) return;
+
+  store().searchAndJumpTritonEvent("TRANSIT_SHADOW", 1);
+  const second = store().lastFoundTritonEvent;
+  assert.ok(second && second.midEpochMs > first.midEpochMs);
+  if (!second) return;
+
+  store().searchAndJumpTritonEvent("TRANSIT_SHADOW", -1);
+  const back = store().lastFoundTritonEvent;
+  assert.ok(back && back.midEpochMs < second.midEpochMs);
+  if (!back) return;
+  assert.ok(Math.abs(back.midEpochMs - first.midEpochMs) < 1000);
+});
+
+test("Pilot mode locks time rate and Voyager entry clears pause", () => {
+  const store = () => useSimStore.getState();
+  store().setPaused(true);
+  store().setCameraMode("VOYAGER_1989");
+  assert.equal(store().isPaused, false);
+
+  store().setCameraMode("PILOT_PROBE");
+  assert.equal(store().simRateSecPerSec, 1);
+  store().setSimRate(86_400);
+  store().stepSimRate(1);
+  store().syncToLiveRealTime();
+  assert.equal(store().simRateSecPerSec, 1);
+  assert.equal(store().isLiveRealTime, false);
+});
