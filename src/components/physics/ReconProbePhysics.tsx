@@ -19,11 +19,12 @@ import {
   KM_PER_UNIT,
   MAGNETIC_EQUATORIAL_FIELD_NT,
   NEPTUNE_GROUP_QUATERNION,
+  NEPTUNE_MU_WORLD,
   NEPTUNE_RADIUS_WORLD,
-  PROBE_MU_WORLD,
   PROBE_TIME_SCALE,
   computeMagneticFluxAtProbe,
   getNeptuneSurfaceRadius,
+  getProbeMuWorld,
 } from "@/math/neptuneConstants";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import { isTextInput } from "@/lib/format";
@@ -44,7 +45,6 @@ const SAS_ANGULAR_EPS = 0.005;
 const SAS_VELOCITY_EPS = 0.001;
 const SAS_VISUAL_ANGULAR = 0.35;
 const SAS_VISUAL_VELOCITY = 0.006;
-const PROBE_SPEED_TO_KMS = KM_PER_UNIT / PROBE_TIME_SCALE;
 const ADAMS_RING_RADIUS = ADAMS_RING_RADIUS_WORLD;
 const NEPTUNE_EQ_RADIUS = NEPTUNE_RADIUS_WORLD;
 const CONTROL_CODES = new Set([
@@ -151,7 +151,7 @@ export function ReconProbePhysics() {
   const probeStart = useMemo(() => {
     const radius = ADAMS_RING_RADIUS + 2.0;
     const theta = 0.18;
-    const speed = Math.sqrt(PROBE_MU_WORLD / radius);
+    const speed = Math.sqrt(NEPTUNE_MU_WORLD / radius);
     const position = new Vector3(
       Math.cos(theta) * radius,
       0.35,
@@ -187,6 +187,7 @@ export function ReconProbePhysics() {
   const sasFiringVisualRef = useRef(false);
   const chaseInitializedRef = useRef(false);
   const lastTelemetryFlushRef = useRef(0);
+  const physicsTimeScaleRef = useRef(1);
 
   useEffect(() => {
     probeNavState.autoStabilize = false;
@@ -280,6 +281,42 @@ export function ReconProbePhysics() {
     body.resetForces(false);
     body.resetTorques(false);
 
+    const store = useSimStore.getState();
+    const desiredTimeScale =
+      store.cameraMode === "PILOT_PROBE"
+        ? PROBE_TIME_SCALE
+        : store.simRateSecPerSec;
+    const currentTimeScale = physicsTimeScaleRef.current;
+    if (
+      Number.isFinite(desiredTimeScale) &&
+      desiredTimeScale > 0 &&
+      desiredTimeScale !== currentTimeScale
+    ) {
+      const scaleRatio = desiredTimeScale / currentTimeScale;
+      physicsTimeScaleRef.current = desiredTimeScale;
+      body.setLinvel(
+        {
+          x: linear.x * scaleRatio,
+          y: linear.y * scaleRatio,
+          z: linear.z * scaleRatio,
+        },
+        true,
+      );
+      body.setAngvel(
+        {
+          x: angular.x * scaleRatio,
+          y: angular.y * scaleRatio,
+          z: angular.z * scaleRatio,
+        },
+        true,
+      );
+      _vel.multiplyScalar(scaleRatio);
+      _angVel.multiplyScalar(scaleRatio);
+    }
+    const activeMuWorld = getProbeMuWorld(
+      physicsTimeScaleRef.current,
+    );
+
     const mass = body.mass();
     const r2 = _pos.lengthSq();
     const dist = Math.sqrt(r2);
@@ -290,7 +327,7 @@ export function ReconProbePhysics() {
       const invR3 = 1.0 / (r2 * dist);
       _force
         .copy(_pos)
-        .multiplyScalar(-(PROBE_MU_WORLD * mass) * invR3);
+        .multiplyScalar(-(activeMuWorld * mass) * invR3);
     }
 
     const isPiloting =
@@ -410,7 +447,7 @@ export function ReconProbePhysics() {
       }
 
       _tangent.crossVectors(_angMom, _rHat).normalize();
-      const circularSpeed = Math.sqrt(PROBE_MU_WORLD / dist);
+      const circularSpeed = Math.sqrt(activeMuWorld / dist);
       _vCirc.copy(_tangent).multiplyScalar(circularSpeed);
 
       _velErr.copy(_vCirc).sub(_vel);
@@ -572,20 +609,22 @@ export function ReconProbePhysics() {
       neptuneAudio.setThrustLevel(thrustVisualRef.current);
     }
 
+    const activeTimeScale = physicsTimeScaleRef.current;
+    const speedToKms = KM_PER_UNIT / activeTimeScale;
     const dist = _pos.length();
     const altitudeKm = Math.max(
       0,
       (dist - getNeptuneSurfaceRadius(_pos)) * KM_PER_UNIT,
     );
     const circularSpeedScene =
-      dist > 0.1 ? Math.sqrt(PROBE_MU_WORLD / dist) : 0;
+      dist > 0.1
+        ? Math.sqrt(getProbeMuWorld(activeTimeScale) / dist)
+        : 0;
     const radialSpeedScene =
       dist > 0.1 ? _vel.dot(_pos) / dist : 0;
-    const speedKms = speedScene * PROBE_SPEED_TO_KMS;
-    const circularSpeedKms =
-      circularSpeedScene * PROBE_SPEED_TO_KMS;
-    const radialSpeedKms =
-      radialSpeedScene * PROBE_SPEED_TO_KMS;
+    const speedKms = speedScene * speedToKms;
+    const circularSpeedKms = circularSpeedScene * speedToKms;
+    const radialSpeedKms = radialSpeedScene * speedToKms;
 
     let magneticFluxNorm = 0;
     const neptuneGroup = neptuneGroupRef.current;

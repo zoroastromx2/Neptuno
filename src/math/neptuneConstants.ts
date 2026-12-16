@@ -42,8 +42,10 @@ export const NEPTUNE_MU_WORLD =
   NEPTUNE_MU_KM3_S2 / KM_PER_UNIT ** 3;
 // 1 real second of pilot flight represents 513 simulation seconds.
 export const PROBE_TIME_SCALE = 513;
-export const PROBE_MU_WORLD =
-  NEPTUNE_MU_WORLD * PROBE_TIME_SCALE ** 2;
+export function getProbeMuWorld(timeScale: number): number {
+  return NEPTUNE_MU_WORLD * timeScale * timeScale;
+}
+export const PROBE_MU_WORLD = getProbeMuWorld(PROBE_TIME_SCALE);
 
 export const NEPTUNE_GROUP_QUATERNION = new Quaternion().setFromAxisAngle(
   new Vector3(0, 0, 1),

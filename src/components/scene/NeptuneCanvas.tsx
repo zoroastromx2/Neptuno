@@ -39,10 +39,14 @@ export function NeptuneCanvas() {
   const simRateSecPerSec = useSimStore(
     (state) => state.simRateSecPerSec,
   );
+  // Voyager drives the clock from mission progress, so Rapier stays paused there.
+  // shortcut: Rapier also pauses above 3,600× or in reverse time so contacts stay
+  // stable; analytic rings keep moving while the probe is frozen.
   const physicsPaused =
     isPaused ||
-    Math.abs(simRateSecPerSec) > 3_600 ||
-    simRateSecPerSec < 0;
+    cameraMode === "VOYAGER_1989" ||
+    simRateSecPerSec <= 0 ||
+    simRateSecPerSec > 3_600;
 
   return (
     <Canvas

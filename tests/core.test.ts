@@ -21,6 +21,7 @@ import {
   KM_PER_UNIT,
   NEPTUNE_GROUP_QUATERNION,
   NEPTUNE_MU_KM3_S2,
+  NEPTUNE_MU_WORLD,
   NEPTUNE_POLAR_RADIUS_WORLD,
   NEPTUNE_RADIUS_WORLD,
   PROBE_MU_WORLD,
@@ -29,6 +30,7 @@ import {
   computeMagneticFluxAtProbe,
   computeTritonPosition3D,
   getNeptuneSurfaceRadius,
+  getProbeMuWorld,
 } from "@/math/neptuneConstants";
 import {
   EQUINOX_2046_DAYS,
@@ -208,6 +210,26 @@ test("Pilot probe speed matches its declared simulation time scale", () => {
     Math.abs(displayedSpeedKms - physicalSpeedKms) < 1e-9,
     `${displayedSpeedKms} vs ${physicalSpeedKms}`,
   );
+});
+
+test("Probe physics and display scale with the active simulation rate", () => {
+  const radiusWorld = ADAMS_RING_RADIUS_WORLD + 2.0;
+  const liveSpeed = Math.sqrt(getProbeMuWorld(1) / radiusWorld);
+  const liveSpeedKms = liveSpeed * KM_PER_UNIT;
+
+  for (const rate of [1, 60, 300, PROBE_TIME_SCALE, 3_600]) {
+    const speed = Math.sqrt(getProbeMuWorld(rate) / radiusWorld);
+    assert.ok(
+      Math.abs(speed / liveSpeed - rate) < 1e-9,
+      `speed ratio at ${rate}`,
+    );
+    assert.ok(
+      Math.abs(speed * (KM_PER_UNIT / rate) - liveSpeedKms) < 1e-9,
+      `displayed speed at ${rate}`,
+    );
+  }
+  assert.equal(getProbeMuWorld(1), NEPTUNE_MU_WORLD);
+  assert.equal(getProbeMuWorld(PROBE_TIME_SCALE), PROBE_MU_WORLD);
 });
 
 test("Adams arc phase wraps and repeats with its orbital period", () => {
