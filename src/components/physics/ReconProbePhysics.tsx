@@ -22,6 +22,7 @@ import {
   NEPTUNE_GROUP_QUATERNION,
   NEPTUNE_RADIUS_WORLD,
   computeMagneticFluxAtProbe,
+  getNeptuneSurfaceRadius,
 } from "@/math/neptuneConstants";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
@@ -581,7 +582,7 @@ export function ReconProbePhysics() {
     const dist = _pos.length();
     const altitudeKm = Math.max(
       0,
-      (dist - NEPTUNE_EQ_RADIUS) * KM_PER_UNIT,
+      (dist - getNeptuneSurfaceRadius(_pos)) * KM_PER_UNIT,
     );
     const circularSpeedScene =
       dist > 0.1 ? Math.sqrt(NEPTUNE_MU / dist) : 0;

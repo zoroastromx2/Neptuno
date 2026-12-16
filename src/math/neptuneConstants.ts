@@ -63,6 +63,35 @@ export const NEPTUNE_GROUP_QUATERNION = new Quaternion().setFromAxisAngle(
   new Vector3(0, 0, 1),
   NEPTUNE_AXIAL_TILT_RAD,
 );
+const NEPTUNE_INV_TILT = NEPTUNE_GROUP_QUATERNION.clone().invert();
+const _surfaceDirection = new Vector3();
+
+export function getNeptuneSurfaceRadius(
+  directionWorld: Vector3,
+): number {
+  const length = directionWorld.length();
+  if (length === 0) {
+    return NEPTUNE_RADIUS_WORLD;
+  }
+  _surfaceDirection
+    .copy(directionWorld)
+    .divideScalar(length)
+    .applyQuaternion(NEPTUNE_INV_TILT);
+  const equatorial =
+    _surfaceDirection.x * _surfaceDirection.x +
+    _surfaceDirection.z * _surfaceDirection.z;
+  const polar = _surfaceDirection.y * _surfaceDirection.y;
+  return (
+    1 /
+    Math.sqrt(
+      equatorial /
+        (NEPTUNE_RADIUS_WORLD * NEPTUNE_RADIUS_WORLD) +
+        polar /
+          (NEPTUNE_POLAR_RADIUS_WORLD * NEPTUNE_POLAR_RADIUS_WORLD),
+    )
+  );
+}
+
 const NEPTUNE_MAGNETIC_FRAME = new Group();
 NEPTUNE_MAGNETIC_FRAME.quaternion.copy(NEPTUNE_GROUP_QUATERNION);
 NEPTUNE_MAGNETIC_FRAME.updateMatrixWorld(true);

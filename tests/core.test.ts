@@ -7,8 +7,12 @@ import {
   solveEccentricAnomaly,
 } from "@/math/keplerSolver";
 import {
+  NEPTUNE_GROUP_QUATERNION,
+  NEPTUNE_POLAR_RADIUS_WORLD,
+  NEPTUNE_RADIUS_WORLD,
   TRITON_SEMI_MAJOR_AXIS_WORLD,
   computeTritonPosition3D,
+  getNeptuneSurfaceRadius,
 } from "@/math/neptuneConstants";
 import {
   EQUINOX_2046_DAYS,
@@ -101,6 +105,29 @@ test("Triton uses its real orbital radius and transit duration", () => {
   assert.ok(
     transit.startEpochMs < transit.midEpochMs &&
       transit.midEpochMs < transit.endEpochMs,
+  );
+});
+
+test("Neptune surface radius matches its oblate spheroid", () => {
+  const northAxis = new Vector3(0, 1, 0).applyQuaternion(
+    NEPTUNE_GROUP_QUATERNION,
+  );
+  const equator = new Vector3(0, 0, 1);
+  assert.ok(
+    Math.abs(
+      getNeptuneSurfaceRadius(northAxis) -
+        NEPTUNE_POLAR_RADIUS_WORLD,
+    ) < 1e-9,
+  );
+  assert.ok(
+    Math.abs(
+      getNeptuneSurfaceRadius(equator) - NEPTUNE_RADIUS_WORLD,
+    ) < 1e-9,
+  );
+  const diagonal = getNeptuneSurfaceRadius(new Vector3(1, 1, 0));
+  assert.ok(
+    diagonal > NEPTUNE_POLAR_RADIUS_WORLD &&
+      diagonal < NEPTUNE_RADIUS_WORLD,
   );
 });
 
