@@ -121,19 +121,38 @@ function AudioSpectrum({ active }: { active: boolean }) {
     const barCount = 30;
     const smoothed = new Float32Array(barCount);
     let phase = 0;
+    let gradient: CanvasGradient | null = null;
+    let gradientWidth = 0;
+    let gradientHeight = 0;
 
     const draw = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
-      if (canvas.width !== Math.floor(width * dpr)) {
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
+      const pixelWidth = Math.floor(width * dpr);
+      const pixelHeight = Math.floor(height * dpr);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+        gradient = null;
       }
       context2d.setTransform(dpr, 0, 0, dpr, 0, 0);
       context2d.clearRect(0, 0, width, height);
 
-      const binCount = neptuneAudio.getFrequencyBinCount();
+      if (
+        !gradient ||
+        gradientWidth !== width ||
+        gradientHeight !== height
+      ) {
+        gradient = context2d.createLinearGradient(0, height, width, 0);
+        gradient.addColorStop(0, "rgba(68, 206, 255, 0.78)");
+        gradient.addColorStop(0.62, "rgba(95, 167, 255, 0.72)");
+        gradient.addColorStop(1, "rgba(166, 118, 255, 0.82)");
+        gradientWidth = width;
+        gradientHeight = height;
+      }
+
+      const binCount = active ? neptuneAudio.getFrequencyBinCount() : 0;
       if (spectrumBuffer.length !== binCount) {
         spectrumBuffer = new Uint8Array(binCount);
       }
@@ -142,13 +161,10 @@ function AudioSpectrum({ active }: { active: boolean }) {
         binCount > 0 &&
         neptuneAudio.getFrequencyData(spectrumBuffer);
 
-      phase += 0.035;
+      if (active) {
+        phase += 0.035;
+      }
       const barWidth = width / barCount;
-      const gradient = context2d.createLinearGradient(0, height, width, 0);
-      gradient.addColorStop(0, "rgba(68, 206, 255, 0.78)");
-      gradient.addColorStop(0.62, "rgba(95, 167, 255, 0.72)");
-      gradient.addColorStop(1, "rgba(166, 118, 255, 0.82)");
-
       for (let index = 0; index < barCount; index += 1) {
         let target = 0;
         if (hasSignal) {
@@ -164,7 +180,8 @@ function AudioSpectrum({ active }: { active: boolean }) {
             Math.max(0, Math.sin(phase + index * 0.52)) * 0.026;
         }
         smoothed[index] +=
-          (target - smoothed[index]) * (hasSignal ? 0.32 : 0.08);
+          (target - smoothed[index]) *
+          (active ? (hasSignal ? 0.32 : 0.08) : 1);
         const barHeight = Math.max(1.5, smoothed[index] * height * 0.94);
         const x = index * barWidth + barWidth * 0.24;
         const y = height - barHeight;
@@ -174,10 +191,12 @@ function AudioSpectrum({ active }: { active: boolean }) {
       }
       context2d.globalAlpha = 1;
 
-      animationFrame = requestAnimationFrame(draw);
+      if (active) {
+        animationFrame = requestAnimationFrame(draw);
+      }
     };
 
-    animationFrame = requestAnimationFrame(draw);
+    draw();
     return () => {
       cancelAnimationFrame(animationFrame);
     };
