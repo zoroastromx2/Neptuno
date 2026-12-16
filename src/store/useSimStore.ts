@@ -33,6 +33,8 @@ import {
 
 const lookAtScratch = new Vector3();
 let cameraPresetSequence = 0;
+let pilotReturnRateSecPerSec = 1;
+let pilotReturnIsLiveRealTime = false;
 
 function nextCameraPresetVersion(): number {
   cameraPresetSequence += 1;
@@ -293,7 +295,20 @@ export const useSimStore = create<SimState>((set) => ({
   },
   setCameraMode: (cameraMode) =>
     set((state) => {
+      const leavingPilot =
+        state.cameraMode === "PILOT_PROBE" &&
+        cameraMode !== "PILOT_PROBE";
+      const restoredTimeState = leavingPilot
+        ? {
+            simRateSecPerSec: pilotReturnRateSecPerSec,
+            isLiveRealTime: pilotReturnIsLiveRealTime,
+          }
+        : {};
       if (cameraMode === "PILOT_PROBE") {
+        if (state.cameraMode !== "PILOT_PROBE") {
+          pilotReturnRateSecPerSec = state.simRateSecPerSec;
+          pilotReturnIsLiveRealTime = state.isLiveRealTime;
+        }
         return {
           cameraMode,
           selectedMoonId: null,
@@ -313,6 +328,7 @@ export const useSimStore = create<SimState>((set) => ({
       ) {
         voyagerRuntime.progress = 0.08;
         return {
+          ...restoredTimeState,
           cameraMode,
           voyagerProgress: 0.08,
           voyagerPlaying: true,
@@ -326,6 +342,7 @@ export const useSimStore = create<SimState>((set) => ({
       }
       if (cameraMode === "TRITON") {
         return {
+          ...restoredTimeState,
           cameraMode,
           selectedMoonId: "triton",
           voyagerOpticalView: false,
@@ -336,6 +353,7 @@ export const useSimStore = create<SimState>((set) => ({
         };
       }
       return {
+        ...restoredTimeState,
         cameraMode,
         selectedMoonId: null,
         cameraPresetRequest: null,

@@ -50,7 +50,9 @@ export function SimulationClockDriver() {
   const { neptuneGroupRef, probeBodyRef } = useSceneSystem();
 
   useEffect(() => {
-    setSimClockEpoch(Date.now());
+    if (useSimStore.getState().timeWarpVersion === 0) {
+      setSimClockEpoch(Date.now());
+    }
     uSimShaderTime.value = simClock.shaderTimeSec;
   }, []);
 

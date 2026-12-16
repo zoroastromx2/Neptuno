@@ -86,7 +86,17 @@ export class NeptuneAudioEngine {
   public async setEnabled(enable: boolean): Promise<void> {
     this.enabled = enable;
     if (enable) {
-      await this.init();
+      try {
+        await this.init();
+      } catch (error) {
+        if (this.enabled) {
+          this.enabled = false;
+        }
+        throw error;
+      }
+    }
+    if (this.enabled !== enable) {
+      return;
     }
     if (!this.ctx || !this.masterGain) return;
 

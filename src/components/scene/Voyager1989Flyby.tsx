@@ -216,9 +216,10 @@ export function Voyager1989Flyby() {
     }
 
     if (voyagerPlaying) {
+      const dt = Math.min(delta, 0.1);
       progressRef.current = Math.min(
         1,
-        progressRef.current + voyagerSpeed * delta,
+        progressRef.current + voyagerSpeed * dt,
       );
       if (progressRef.current >= 1) {
         setVoyagerPlaying(false);

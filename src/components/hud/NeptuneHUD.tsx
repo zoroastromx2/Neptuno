@@ -365,11 +365,19 @@ export function NeptuneHUD() {
   ) => {
     const nextEnabled = !audioEnabled;
     setAudioEnabled(nextEnabled);
-    void neptuneAudio.setEnabled(nextEnabled).then(() => {
-      if (nextEnabled) {
-        neptuneAudio.playUiClick("alert");
-      }
-    });
+    void neptuneAudio
+      .setEnabled(nextEnabled)
+      .then(() => {
+        if (nextEnabled) {
+          neptuneAudio.playUiClick("alert");
+        }
+      })
+      .catch(() => {
+        if (nextEnabled) {
+          setAudioEnabled(false);
+          void neptuneAudio.setEnabled(false);
+        }
+      });
     event.currentTarget.blur();
   };
 

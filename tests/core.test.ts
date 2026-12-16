@@ -476,3 +476,19 @@ test("Pilot mode locks time rate and Voyager entry clears pause", () => {
   assert.equal(store().simRateSecPerSec, PROBE_TIME_SCALE);
   assert.equal(store().isLiveRealTime, false);
 });
+
+test("Leaving pilot mode restores the pre-pilot time state", () => {
+  resetStore();
+  const store = () => useSimStore.getState();
+  store().syncToLiveRealTime();
+  store().setCameraMode("PILOT_PROBE");
+  store().setCameraMode("ORBIT");
+  assert.equal(store().simRateSecPerSec, 1);
+  assert.equal(store().isLiveRealTime, true);
+
+  store().setSimRate(300);
+  store().setCameraMode("PILOT_PROBE");
+  store().setCameraMode("TRITON");
+  assert.equal(store().simRateSecPerSec, 300);
+  assert.equal(store().isLiveRealTime, false);
+});
