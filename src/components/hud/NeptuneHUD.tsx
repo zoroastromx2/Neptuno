@@ -191,13 +191,15 @@ function AudioSpectrum({ active }: { active: boolean }) {
       }
       context2d.globalAlpha = 1;
 
-      if (active) {
+      if (active && width > 0 && height > 0) {
         animationFrame = requestAnimationFrame(draw);
+      } else {
+        animationFrame = 0;
       }
     };
 
     const resizeObserver = new ResizeObserver(() => {
-      if (!active) {
+      if (!active || animationFrame === 0) {
         draw();
       }
     });
