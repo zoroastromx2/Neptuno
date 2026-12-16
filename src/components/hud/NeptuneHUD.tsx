@@ -196,8 +196,16 @@ function AudioSpectrum({ active }: { active: boolean }) {
       }
     };
 
+    const resizeObserver = new ResizeObserver(() => {
+      if (!active) {
+        draw();
+      }
+    });
+    resizeObserver.observe(canvas);
+
     draw();
     return () => {
+      resizeObserver.disconnect();
       cancelAnimationFrame(animationFrame);
     };
   }, [active]);
