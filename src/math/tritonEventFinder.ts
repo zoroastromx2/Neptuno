@@ -4,7 +4,7 @@ import {
   NEPTUNE_RADIUS_WORLD,
   NEPTUNE_POLAR_RADIUS_WORLD,
   TRITON_ORBIT_NORMAL,
-  TRITON_TACTICAL_SEMI_MAJOR_AXIS_WORLD,
+  TRITON_SEMI_MAJOR_AXIS_WORLD,
   computeTritonPosition3D,
 } from "./neptuneConstants";
 import { computeNeptuneSunDirection } from "./neptuneSeasons";
@@ -80,7 +80,7 @@ function hasSeasonalClearance(day: number): boolean {
   computeNeptuneSunDirection(day, _sunDir);
   const orbitPlaneDistance =
     Math.abs(_sunDir.dot(TRITON_ORBIT_NORMAL)) *
-    TRITON_TACTICAL_SEMI_MAJOR_AXIS_WORLD /
+    TRITON_SEMI_MAJOR_AXIS_WORLD /
     NEPTUNE_RADIUS_WORLD;
   return orbitPlaneDistance < CLEARANCE_HIT_RN;
 }

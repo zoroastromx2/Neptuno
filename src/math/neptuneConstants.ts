@@ -49,7 +49,6 @@ export const TRITON_ORBIT_PERIOD_S = TRITON_ORBIT_PERIOD_DAYS * 86400;
 export const TRITON_SEMI_MAJOR_AXIS_KM = 354_759;
 export const TRITON_SEMI_MAJOR_AXIS_WORLD =
   TRITON_SEMI_MAJOR_AXIS_KM / KM_PER_UNIT;
-export const TRITON_TACTICAL_SEMI_MAJOR_AXIS_WORLD = 48;
 export const TRITON_MU_KM3_S2 = 1.427e3;
 
 export const SIM_ORBIT_BOOST = 180;
@@ -179,7 +178,7 @@ export function getTritonOrbitPositionAtAngle(
   angleRad: number,
   target = new Vector3(),
 ): Vector3 {
-  const orbitRadius = TRITON_TACTICAL_SEMI_MAJOR_AXIS_WORLD;
+  const orbitRadius = TRITON_SEMI_MAJOR_AXIS_WORLD;
   return target
     .set(
       Math.cos(angleRad) * orbitRadius,
