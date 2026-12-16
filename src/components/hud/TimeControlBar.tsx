@@ -144,6 +144,11 @@ export function TimeControlBar() {
         event.code === "BracketLeft" ||
         event.code === "BracketRight"
       ) {
+        if (
+          useSimStore.getState().cameraMode === "PILOT_PROBE"
+        ) {
+          return;
+        }
         event.preventDefault();
         const state = useSimStore.getState();
         const direction = event.code === "BracketLeft" ? -1 : 1;
@@ -154,6 +159,11 @@ export function TimeControlBar() {
       }
 
       if (event.code === "Digit0" || event.code === "Numpad0") {
+        if (
+          useSimStore.getState().cameraMode === "PILOT_PROBE"
+        ) {
+          return;
+        }
         event.preventDefault();
         useSimStore.getState().syncToLiveRealTime();
         cue(1, false, true);
@@ -179,17 +189,26 @@ export function TimeControlBar() {
   };
 
   const handleStep = (direction: -1 | 1) => {
+    if (isPiloting) {
+      return;
+    }
     stepSimRate(direction);
     const state = useSimStore.getState();
     cue(state.simRateSecPerSec, state.isPaused);
   };
 
   const handleRate = (rate: number) => {
+    if (isPiloting) {
+      return;
+    }
     setSimRate(rate);
     cue(rate, false);
   };
 
   const handleLive = () => {
+    if (isPiloting) {
+      return;
+    }
     syncToLiveRealTime();
     cue(1, false, true);
   };
@@ -231,6 +250,7 @@ export function TimeControlBar() {
           <button
             type="button"
             className="time-transport-button"
+            disabled={isPiloting}
             onClick={() => handleStep(-1)}
             aria-label="Reducir velocidad temporal"
             title="Velocidad temporal anterior"
@@ -251,6 +271,7 @@ export function TimeControlBar() {
           <button
             type="button"
             className="time-transport-button"
+            disabled={isPiloting}
             onClick={() => handleStep(1)}
             aria-label="Aumentar velocidad temporal"
             title="Velocidad temporal siguiente"
@@ -262,6 +283,7 @@ export function TimeControlBar() {
             className={`time-live-button ${
               isLiveActive ? "is-active" : ""
             }`}
+            disabled={isPiloting}
             onClick={handleLive}
             aria-pressed={isLiveActive}
             title="Sincronizar con la hora real UTC (0)"
@@ -283,6 +305,7 @@ export function TimeControlBar() {
                 className={`time-rate-chip ${
                   active ? "is-active" : ""
                 }`}
+                disabled={isPiloting}
                 aria-pressed={active}
                 onClick={() => handleRate(chip.value)}
               >

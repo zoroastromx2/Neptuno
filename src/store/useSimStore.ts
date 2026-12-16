@@ -342,13 +342,20 @@ export const useSimStore = create<SimState>((set) => ({
   setTimeScale: (timeScale) => set({ timeScale }),
   setPaused: (isPaused) => set({ isPaused }),
   togglePaused: () => set((state) => ({ isPaused: !state.isPaused })),
-  setSimRate: (simRateSecPerSec) =>
+  setSimRate: (simRateSecPerSec) => {
+    if (useSimStore.getState().cameraMode === "PILOT_PROBE") {
+      return;
+    }
     set({
       simRateSecPerSec,
       isLiveRealTime: false,
       isPaused: false,
-    }),
-  stepSimRate: (direction) =>
+    });
+  },
+  stepSimRate: (direction) => {
+    if (useSimStore.getState().cameraMode === "PILOT_PROBE") {
+      return;
+    }
     set((state) => {
       const rates = SIM_RATE_PRESETS.map((preset) => preset.value);
       const currentIndex = rates.reduce(
@@ -368,8 +375,12 @@ export const useSimStore = create<SimState>((set) => ({
         isLiveRealTime: false,
         isPaused: false,
       };
-    }),
-  syncToLiveRealTime: () =>
+    });
+  },
+  syncToLiveRealTime: () => {
+    if (useSimStore.getState().cameraMode === "PILOT_PROBE") {
+      return;
+    }
     set((state) => {
       const now = Date.now();
       setSimClockEpoch(now);
@@ -379,7 +390,8 @@ export const useSimStore = create<SimState>((set) => ({
         isPaused: false,
         timeWarpVersion: state.timeWarpVersion + 1,
       };
-    }),
+    });
+  },
   jumpToEpochMs: (epochMs) =>
     set((state) => {
       setSimClockEpoch(epochMs);
