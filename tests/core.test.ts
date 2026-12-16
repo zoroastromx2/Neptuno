@@ -386,7 +386,13 @@ test("Voyager playback clamps large frame deltas", () => {
   assert.ok(
     Math.abs(resumedTab - (0.1 + 0.028 * 0.1)) < 1e-12,
   );
-  assert.equal(advanceVoyagerProgress(0.99, 0.084, 10), 1);
+  assert.ok(
+    Math.abs(
+      advanceVoyagerProgress(0.99, 0.084, 10) -
+        (0.99 + 0.084 * 0.1),
+    ) < 1e-12,
+  );
+  assert.equal(advanceVoyagerProgress(0.995, 0.084, 0.1), 1);
 });
 
 test("Guide-star aiming clears focus and is ignored in Voyager", () => {
