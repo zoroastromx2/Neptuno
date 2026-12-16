@@ -6,6 +6,7 @@ import { useSimStore } from "@/store/useSimStore";
 
 export const ProbeNavOverlay = memo(function ProbeNavOverlay() {
   const cameraMode = useSimStore((state) => state.cameraMode);
+  const photoMode = useSimStore((state) => state.photoMode);
   const proRef = useRef<HTMLDivElement | null>(null);
   const proArrowRef = useRef<HTMLDivElement | null>(null);
   const retroRef = useRef<HTMLDivElement | null>(null);
@@ -14,7 +15,7 @@ export const ProbeNavOverlay = memo(function ProbeNavOverlay() {
   const readoutsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (cameraMode !== "PILOT_PROBE") {
+    if (cameraMode !== "PILOT_PROBE" || photoMode) {
       return;
     }
 
@@ -81,9 +82,9 @@ export const ProbeNavOverlay = memo(function ProbeNavOverlay() {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [cameraMode]);
+  }, [cameraMode, photoMode]);
 
-  if (cameraMode !== "PILOT_PROBE") {
+  if (cameraMode !== "PILOT_PROBE" || photoMode) {
     return null;
   }
 

@@ -37,9 +37,6 @@ export const TRITON_SEMI_MAJOR_AXIS_KM = 354_759;
 export const TRITON_SEMI_MAJOR_AXIS_WORLD =
   TRITON_SEMI_MAJOR_AXIS_KM / KM_PER_UNIT;
 
-export const SIM_ORBIT_BOOST = 180;
-export const TRITON_ORBIT_PERIOD_WORLD_S =
-  Math.abs(TRITON_ORBIT_PERIOD_S) / SIM_ORBIT_BOOST;
 export const NEPTUNE_MU_KM3_S2 = 6.835e6;
 export const NEPTUNE_MU_WORLD =
   NEPTUNE_MU_KM3_S2 / KM_PER_UNIT ** 3;
@@ -84,62 +81,54 @@ export function getNeptuneSurfaceRadius(
 export const SUN_POSITION = new Vector3(760, 120, 360);
 export const SUN_DIRECTION = SUN_POSITION.clone().normalize();
 
-export interface RingDefinition {
-  id: string;
-  name: string;
-  radiusRn: number;
-  widthRn: number;
-  opacity: number;
-}
-
-export const RING_DEFINITIONS: readonly RingDefinition[] = [
-  { id: "galle", name: "Galle", radiusRn: 1.69, widthRn: 0.025, opacity: 0.34 },
-  {
-    id: "le-verrier",
-    name: "Le Verrier",
-    radiusRn: 2.15,
-    widthRn: 0.018,
-    opacity: 0.56,
-  },
-  {
-    id: "lassell",
-    name: "Lassell",
-    radiusRn: 2.24,
-    widthRn: 0.09,
-    opacity: 0.22,
-  },
-  {
-    id: "arago",
-    name: "Arago",
-    radiusRn: 2.33,
-    widthRn: 0.016,
-    opacity: 0.62,
-  },
-  {
-    id: "adams",
-    name: "Adams",
-    radiusRn: 2.54,
-    widthRn: 0.045,
-    opacity: 0.7,
-  },
-] as const;
+const ADAMS_RING_RADIUS_RN = 2.54;
 
 export interface AdamsArcDefinition {
   id: string;
   name: string;
   centerRad: number;
-  widthRad: number;
+  halfWidthRad: number;
+  boulderShare: number;
+  brightness: number;
 }
 
 export const ADAMS_ARCS: readonly AdamsArcDefinition[] = [
-  { id: "liberte", name: "Liberté", centerRad: 2.45, widthRad: 0.022 },
-  { id: "egalite", name: "Égalité", centerRad: 2.61, widthRad: 0.029 },
-  { id: "fraternite", name: "Fraternité", centerRad: 2.78, widthRad: 0.027 },
-  { id: "courage", name: "Courage", centerRad: 2.95, widthRad: 0.021 },
+  {
+    id: "fraternite",
+    name: "Fraternité",
+    centerRad: 0,
+    halfWidthRad: 0.095,
+    boulderShare: 0.4,
+    brightness: 1.0,
+  },
+  {
+    id: "egalite",
+    name: "Égalité",
+    centerRad: 0.24,
+    halfWidthRad: 0.048,
+    boulderShare: 0.26,
+    brightness: 0.88,
+  },
+  {
+    id: "liberte",
+    name: "Liberté",
+    centerRad: 0.41,
+    halfWidthRad: 0.036,
+    boulderShare: 0.2,
+    brightness: 0.76,
+  },
+  {
+    id: "courage",
+    name: "Courage",
+    centerRad: 0.57,
+    halfWidthRad: 0.02,
+    boulderShare: 0.14,
+    brightness: 0.58,
+  },
 ] as const;
 
 export const ADAMS_RING_RADIUS_WORLD =
-  RING_DEFINITIONS[RING_DEFINITIONS.length - 1].radiusRn * NEPTUNE_RADIUS_WORLD;
+  ADAMS_RING_RADIUS_RN * NEPTUNE_RADIUS_WORLD;
 export const NEPTUNE_POLAR_RADIUS_RATIO =
   NEPTUNE_POLAR_RADIUS_WORLD / NEPTUNE_RADIUS_WORLD;
 
@@ -151,34 +140,14 @@ export const TRITON_ORBIT_NORMAL = new Vector3(0, 1, 0)
   .applyQuaternion(TRITON_ORBIT_QUATERNION)
   .normalize();
 
-export function getTritonOrbitPosition(
-  elapsedSimSeconds: number,
-  target = new Vector3(),
-): Vector3 {
-  const angularRate =
-    (Math.PI * 2) / TRITON_ORBIT_PERIOD_WORLD_S;
-  const angle = -0.32 - angularRate * elapsedSimSeconds;
-  return getTritonOrbitPositionAtAngle(angle, target);
-}
-
-export function getTritonOrbitPositionFromDays(
-  daysSinceJ2000: number,
-  target = new Vector3(),
-): Vector3 {
-  return getTritonOrbitPosition(
-    (daysSinceJ2000 * 86_400) / SIM_ORBIT_BOOST,
-    target,
-  );
-}
-
 export function computeTritonPosition3D(
   daysSinceJ2000: number,
   target = new Vector3(),
 ): Vector3 {
-  return getTritonOrbitPositionFromDays(
-    daysSinceJ2000,
-    target,
-  );
+  const angularRate =
+    (Math.PI * 2) / Math.abs(TRITON_ORBIT_PERIOD_S);
+  const angle = -0.32 - angularRate * daysSinceJ2000 * 86_400;
+  return getTritonOrbitPositionAtAngle(angle, target);
 }
 
 export function getTritonOrbitPositionAtAngle(

@@ -25,6 +25,7 @@ import {
   mx_fractal_noise_float,
 } from "three/tsl";
 import {
+  ADAMS_ARCS,
   NEPTUNE_POLAR_RADIUS_RATIO,
 } from "@/math/neptuneConstants";
 
@@ -96,30 +97,18 @@ export function createNeptuneRingsMaterial(planetRadius = 10.0) {
     const phase = uArcPhaseRad;
 
     // Separación angular real dentro de un sector de ~40° (0.70 rad)
-    const arcFraternite = adamsArcMask(
-      theta,
-      phase.add(0.0),
-      float(0.095),
-      float(1.0),
+    const adamsArcTerms = ADAMS_ARCS.map((arc) =>
+      adamsArcMask(
+        theta,
+        phase.add(arc.centerRad),
+        float(arc.halfWidthRad),
+        float(arc.brightness),
+      ),
     );
-    const arcEgalite = adamsArcMask(
-      theta,
-      phase.add(0.24),
-      float(0.048),
-      float(0.88),
-    );
-    const arcLiberte = adamsArcMask(
-      theta,
-      phase.add(0.41),
-      float(0.036),
-      float(0.76),
-    );
-    const arcCourage = adamsArcMask(
-      theta,
-      phase.add(0.57),
-      float(0.02),
-      float(0.58),
-    );
+    let adamsArcsSum: Node<"float"> = float(0);
+    for (const term of adamsArcTerms) {
+      adamsArcsSum = adamsArcsSum.add(term);
+    }
 
     // Granularidad microscópica de cúmulos de polvo/hielo dentro de los arcos
     const clumpNoise = mx_fractal_noise_float(
@@ -130,10 +119,7 @@ export function createNeptuneRingsMaterial(planetRadius = 10.0) {
     );
     const clumpMod = mix(0.65, 1.35, smoothstep(-0.3, 0.5, clumpNoise));
 
-    const adamsArcsDensity = arcFraternite
-      .add(arcEgalite)
-      .add(arcLiberte)
-      .add(arcCourage)
+    const adamsArcsDensity = adamsArcsSum
       .mul(clumpMod)
       .mul(uResonanceVisibility);
 

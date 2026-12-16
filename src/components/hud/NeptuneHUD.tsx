@@ -221,6 +221,49 @@ function AudioSpectrum({ active }: { active: boolean }) {
   );
 }
 
+function ProbeTelemetryPanel() {
+  const telemetry = useSimStore((state) => state.probeTelemetry);
+  return (
+    <section className="telemetry glass-panel" aria-live="polite">
+      <div className="telemetry-head">
+        <span>SONDA RECONOCIMIENTO</span>
+        <span
+          className={`thrust-led ${telemetry.thrusting ? "is-firing" : ""}`}
+        >
+          RCS {telemetry.thrusting ? "ON" : "STBY"}
+        </span>
+      </div>
+      <div className="telemetry-grid">
+        <div className="metric">
+          <span className="metric-label">ALTITUD</span>
+          <span className="metric-value">
+            {formatInteger(telemetry.altitudeKm)}
+          </span>
+          <span className="metric-unit">km</span>
+        </div>
+        <div className="metric">
+          <span className="metric-label">VELOCIDAD</span>
+          <span className="metric-value">
+            {formatDecimal(telemetry.speedKms)}
+          </span>
+          <span className="metric-unit">km/s</span>
+        </div>
+        <div className="metric">
+          <span className="metric-label">FLUJO MAGNÉTICO</span>
+          <span className="metric-value">
+            {formatInteger(telemetry.magneticFlux)}
+          </span>
+          <span className="metric-unit">nT</span>
+        </div>
+      </div>
+      <div className="telemetry-foot">
+        <span>NEWTON CENTRAL · n-cuerpos</span>
+        <span>Δ RAPIDEZ · RAPIER 3D</span>
+      </div>
+    </section>
+  );
+}
+
 export function NeptuneHUD() {
   const cameraMode = useSimStore((state) => state.cameraMode);
   const colorPalette = useSimStore((state) => state.colorPalette);
@@ -229,7 +272,6 @@ export function NeptuneHUD() {
   );
   const audioEnabled = useSimStore((state) => state.audioEnabled);
   const masterVolume = useSimStore((state) => state.masterVolume);
-  const telemetry = useSimStore((state) => state.probeTelemetry);
   const showGuideStars = useSimStore(
     (state) => state.showGuideStars,
   );
@@ -574,43 +616,7 @@ export function NeptuneHUD() {
         ) : null}
       </section>
 
-      <section className="telemetry glass-panel" aria-live="polite">
-        <div className="telemetry-head">
-          <span>SONDA RECONOCIMIENTO</span>
-          <span
-            className={`thrust-led ${telemetry.thrusting ? "is-firing" : ""}`}
-          >
-            RCS {telemetry.thrusting ? "ON" : "STBY"}
-          </span>
-        </div>
-        <div className="telemetry-grid">
-          <div className="metric">
-            <span className="metric-label">ALTITUD</span>
-            <span className="metric-value">
-              {formatInteger(telemetry.altitudeKm)}
-            </span>
-            <span className="metric-unit">km</span>
-          </div>
-          <div className="metric">
-            <span className="metric-label">VELOCIDAD</span>
-            <span className="metric-value">
-              {formatDecimal(telemetry.speedKms)}
-            </span>
-            <span className="metric-unit">km/s</span>
-          </div>
-          <div className="metric">
-            <span className="metric-label">FLUJO MAGNÉTICO</span>
-            <span className="metric-value">
-              {formatInteger(telemetry.magneticFlux)}
-            </span>
-            <span className="metric-unit">nT</span>
-          </div>
-        </div>
-        <div className="telemetry-foot">
-          <span>NEWTON CENTRAL · n-cuerpos</span>
-          <span>Δ RAPIDEZ · RAPIER 3D</span>
-        </div>
-      </section>
+      <ProbeTelemetryPanel />
 
       {isPiloting ? (
         <section

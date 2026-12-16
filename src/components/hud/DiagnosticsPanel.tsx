@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
-import { formatDecimal, formatInteger } from "@/lib/format";
+import {
+  formatDecimal,
+  formatInteger,
+  isTextInput,
+} from "@/lib/format";
 import {
   useSimStore,
   type AudioCtxStatus,
@@ -65,16 +69,13 @@ export function DiagnosticsPanel() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "Backquote" || event.repeat) {
-        return;
-      }
-      const target = event.target;
       if (
-        target instanceof HTMLElement &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
+        event.code !== "Backquote" ||
+        event.repeat ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isTextInput(event.target)
       ) {
         return;
       }

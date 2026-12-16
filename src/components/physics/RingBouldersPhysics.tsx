@@ -12,6 +12,7 @@ import {
 } from "@react-three/rapier";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
+  ADAMS_ARCS,
   ADAMS_RING_RADIUS_WORLD,
   NEPTUNE_GROUP_QUATERNION,
 } from "@/math/neptuneConstants";
@@ -31,14 +32,6 @@ interface RingBouldersPhysicsProps {
   /** Cuaternión de inclinación axial de Neptuno (debe coincidir con neptuneGroup) */
   axialTiltQuaternion?: THREE.Quaternion;
 }
-
-// Distribución angular de los 4 arcos del Anillo Adams (en radianes)
-const ADAMS_ARCS = [
-  { name: "Fraternite", center: 0.0, halfWidth: 0.09, share: 0.4 },
-  { name: "Egalite", center: 0.24, halfWidth: 0.045, share: 0.26 },
-  { name: "Liberte", center: 0.41, halfWidth: 0.034, share: 0.2 },
-  { name: "Courage", center: 0.57, halfWidth: 0.018, share: 0.14 },
-] as const;
 
 interface BoulderOrbit {
   angleOffset: number;
@@ -130,7 +123,7 @@ export function RingBouldersPhysics({
     const acceptedScales: number[] = [];
     const colliderRadius = boulderGeometry.boundingSphere?.radius ?? 1.0;
     const arcCounts = ADAMS_ARCS.map((arc) =>
-      Math.floor(arc.share * count),
+      Math.floor(arc.boulderShare * count),
     );
     arcCounts[0] +=
       count - arcCounts.reduce((sum, value) => sum + value, 0);
@@ -152,8 +145,9 @@ export function RingBouldersPhysics({
 
         for (let attempt = 0; attempt < 4000 && !placed; attempt++) {
           // 1. Coordenadas polares en el plano ecuatorial local (XZ)
-          const gaussAngle = (rand() + rand() - 1.0) * arc.halfWidth;
-          const angleOffset = arc.center + gaussAngle;
+          const gaussAngle =
+            (rand() + rand() - 1.0) * arc.halfWidthRad;
+          const angleOffset = arc.centerRad + gaussAngle;
           const r = ADAMS_RING_RADIUS_WORLD + (rand() - 0.5) * 0.42;
           const yOffset = (rand() - 0.5) * 0.14;
           const scale = 0.035 + rand() * 0.05;
