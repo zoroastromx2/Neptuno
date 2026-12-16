@@ -15,16 +15,14 @@ import {
   type PerspectiveCamera,
 } from "three";
 import {
+  ADAMS_ARC_ANGULAR_SPEED,
+  ADAMS_RING_RADIUS_WORLD,
   KM_PER_UNIT,
   MAGNETIC_EQUATORIAL_FIELD_NT,
   NEPTUNE_GROUP_QUATERNION,
+  NEPTUNE_RADIUS_WORLD,
   computeMagneticFluxAtProbe,
 } from "@/math/neptuneConstants";
-import {
-  ADAMS_RING_RADIUS,
-  NEPTUNE_EQ_RADIUS,
-  NEPTUNE_MU,
-} from "./RingBouldersPhysics";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
   probeNavState,
@@ -44,6 +42,12 @@ const SAS_VELOCITY_EPS = 0.001;
 const SAS_VISUAL_ANGULAR = 0.35;
 const SAS_VISUAL_VELOCITY = 0.006;
 const SCENE_SPEED_TO_KMS = 4.826;
+const ADAMS_RING_RADIUS = ADAMS_RING_RADIUS_WORLD;
+const NEPTUNE_EQ_RADIUS = NEPTUNE_RADIUS_WORLD;
+const NEPTUNE_MU =
+  ADAMS_ARC_ANGULAR_SPEED *
+  ADAMS_ARC_ANGULAR_SPEED *
+  Math.pow(ADAMS_RING_RADIUS, 3);
 const PROBE_AUDIO_MIN_RADIUS = NEPTUNE_EQ_RADIUS * 1.03;
 const PROBE_AUDIO_RADIUS_SPAN = NEPTUNE_EQ_RADIUS * 1.8;
 

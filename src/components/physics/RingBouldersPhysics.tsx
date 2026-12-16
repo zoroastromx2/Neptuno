@@ -1,32 +1,30 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import {
   InstancedRigidBodies,
+  useRapier,
   type ContactForcePayload,
   type InstancedRigidBodyProps,
   type RapierRigidBody,
-  useBeforePhysicsStep,
 } from "@react-three/rapier";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
-  ADAMS_ARC_ANGULAR_SPEED,
   ADAMS_RING_RADIUS_WORLD,
-  NEPTUNE_AXIAL_TILT_RAD,
   NEPTUNE_GROUP_QUATERNION,
-  NEPTUNE_RADIUS_WORLD,
 } from "@/math/neptuneConstants";
+import {
+  computeArcPhaseRad,
+  resonanceClock,
+} from "@/math/resonanceClock";
+import {
+  J2000_EPOCH_MS,
+  MS_PER_DAY,
+  simClock,
+} from "@/math/simClock";
 import { useSimStore } from "@/store/useSimStore";
-
-// Constantes de la capa física de boulders; la fase visual de los arcos
-// se gobierna por resonanceClock para mantener la resonancia 42:43.
-export const NEPTUNE_EQ_RADIUS = NEPTUNE_RADIUS_WORLD;
-export const ADAMS_RING_RADIUS = ADAMS_RING_RADIUS_WORLD;
-export const ADAMS_ARC_OMEGA = ADAMS_ARC_ANGULAR_SPEED;
-export const NEPTUNE_MU =
-  ADAMS_ARC_OMEGA * ADAMS_ARC_OMEGA * Math.pow(ADAMS_RING_RADIUS, 3);
-export const NEPTUNE_TILT_RAD = NEPTUNE_AXIAL_TILT_RAD;
 
 interface RingBouldersPhysicsProps {
   count?: number;
@@ -42,8 +40,15 @@ const ADAMS_ARCS = [
   { name: "Courage", center: 0.57, halfWidth: 0.018, share: 0.14 },
 ] as const;
 
-// Vector reutilizable en módulo para evitar basura de memoria en cada paso físico
-const _force = { x: 0, y: 0, z: 0 };
+interface BoulderOrbit {
+  angleOffset: number;
+  radius: number;
+  height: number;
+  scale: number;
+  baseQuaternion: THREE.Quaternion;
+  spinAxis: THREE.Vector3;
+  spinRate: number;
+}
 
 /**
  * Crea una geometría facetada irregular de hielo espacial en CPU una sola vez.
@@ -71,7 +76,9 @@ export function RingBouldersPhysics({
   count = 180,
   axialTiltQuaternion,
 }: RingBouldersPhysicsProps) {
+  const { isPaused } = useRapier();
   const rigidBodiesRef = useRef<(RapierRigidBody | null)[] | null>(null);
+  const meshRef = useRef<THREE.InstancedMesh>(null);
   const showRingBoulders = useSimStore(
     (state) => state.showRingBoulders,
   );
@@ -112,17 +119,13 @@ export function RingBouldersPhysics({
         continue;
       }
       body.setEnabled(showRingBoulders);
-      if (showRingBoulders) {
-        body.wakeUp();
-      }
     }
   }, [showRingBoulders]);
 
-  // Semilla de posiciones orbitales y velocidades tangenciales Keplerianas en 3D
-  const instances = useMemo<InstancedRigidBodyProps[]>(() => {
+  const { instances, orbits } = useMemo(() => {
     const list: InstancedRigidBodyProps[] = [];
+    const orbitList: BoulderOrbit[] = [];
     const localPos = new THREE.Vector3();
-    const localVel = new THREE.Vector3();
     const acceptedPositions: THREE.Vector3[] = [];
     const acceptedScales: number[] = [];
     const colliderRadius = boulderGeometry.boundingSphere?.radius ?? 1.0;
@@ -138,6 +141,9 @@ export function RingBouldersPhysics({
       seed = (seed * 1664525 + 1013904223) % 4294967296;
       return seed / 4294967296;
     };
+    const initialPhase = computeArcPhaseRad(
+      (Date.now() - J2000_EPOCH_MS) / MS_PER_DAY,
+    );
 
     for (let arcIndex = 0; arcIndex < ADAMS_ARCS.length; arcIndex++) {
       const arc = ADAMS_ARCS[arcIndex];
@@ -147,12 +153,16 @@ export function RingBouldersPhysics({
         for (let attempt = 0; attempt < 4000 && !placed; attempt++) {
           // 1. Coordenadas polares en el plano ecuatorial local (XZ)
           const gaussAngle = (rand() + rand() - 1.0) * arc.halfWidth;
-          const theta = arc.center + gaussAngle;
-          const r = ADAMS_RING_RADIUS + (rand() - 0.5) * 0.42;
+          const angleOffset = arc.center + gaussAngle;
+          const r = ADAMS_RING_RADIUS_WORLD + (rand() - 0.5) * 0.42;
           const yOffset = (rand() - 0.5) * 0.14;
           const scale = 0.035 + rand() * 0.05;
 
-          localPos.set(Math.cos(theta) * r, yOffset, Math.sin(theta) * r);
+          localPos.set(
+            Math.cos(initialPhase + angleOffset) * r,
+            yOffset,
+            Math.sin(initialPhase + angleOffset) * r,
+          );
 
           const separated = acceptedPositions.every(
             (position, acceptedIndex) =>
@@ -165,40 +175,51 @@ export function RingBouldersPhysics({
             continue;
           }
 
-          // 2. Velocidad orbital tangencial exacta v = sqrt(MU / r)
-          // Dirección (-sin(theta), 0, +cos(theta)) coincide con el signo +phase del shader TSL
-          const orbitalSpeed = Math.sqrt(NEPTUNE_MU / r);
-          localVel.set(
-            -Math.sin(theta) * orbitalSpeed,
-            0,
-            Math.cos(theta) * orbitalSpeed,
-          );
-
-          // 3. Rotar posición y velocidad al plano inclinado 28.32° en espacio mundo
+          const rotation: [number, number, number] = [
+            rand() * Math.PI,
+            rand() * Math.PI,
+            rand() * Math.PI,
+          ];
+          const angularVelocity: [number, number, number] = [
+            (rand() - 0.5) * 1.4,
+            (rand() - 0.5) * 1.4,
+            (rand() - 0.5) * 1.4,
+          ];
           const worldPosition = localPos
             .clone()
             .applyQuaternion(tiltQuat);
-          localVel.applyQuaternion(tiltQuat);
+          const spinAxis = new THREE.Vector3(...angularVelocity);
+          const spinRate = spinAxis.length();
+          if (spinRate > 0) {
+            spinAxis.normalize();
+          } else {
+            spinAxis.set(0, 1, 0);
+          }
 
           acceptedPositions.push(localPos.clone());
           acceptedScales.push(scale);
 
           list.push({
             key: `adams-ice-${arcIndex}-${i}`,
-            position: [worldPosition.x, worldPosition.y, worldPosition.z],
-            rotation: [
-              rand() * Math.PI,
-              rand() * Math.PI,
-              rand() * Math.PI,
+            position: [
+              worldPosition.x,
+              worldPosition.y,
+              worldPosition.z,
             ],
+            rotation,
             scale: [scale, scale, scale],
-            linearVelocity: [localVel.x, localVel.y, localVel.z],
-            angularVelocity: [
-              (rand() - 0.5) * 1.4,
-              (rand() - 0.5) * 1.4,
-              (rand() - 0.5) * 1.4,
-            ],
             userData: { type: "adams_ice", arc: arc.name },
+          });
+          orbitList.push({
+            angleOffset,
+            radius: r,
+            height: yOffset,
+            scale,
+            baseQuaternion: new THREE.Quaternion().setFromEuler(
+              new THREE.Euler(...rotation),
+            ),
+            spinAxis,
+            spinRate,
           });
           placed = true;
         }
@@ -209,38 +230,66 @@ export function RingBouldersPhysics({
       }
     }
 
-    return list;
+    return { instances: list, orbits: orbitList };
   }, [boulderGeometry, count, tiltQuat]);
 
-  // Gravedad central newtoniana ejecutada justo antes de cada paso del solver Rapier
-  useBeforePhysicsStep(() => {
-    if (!useSimStore.getState().showRingBoulders) {
+  const scratch = useMemo(
+    () => ({
+      position: new THREE.Vector3(),
+      quaternion: new THREE.Quaternion(),
+      spinQuaternion: new THREE.Quaternion(),
+      scale: new THREE.Vector3(),
+      matrix: new THREE.Matrix4(),
+    }),
+    [],
+  );
+
+  useFrame(() => {
+    const mesh = meshRef.current;
+    if (!mesh) {
       return;
     }
     const bodies = rigidBodiesRef.current;
-    if (!bodies) return;
+    const time = simClock.shaderTimeSec;
+    const phase = resonanceClock.arcPhaseRad;
 
-    for (let i = 0; i < bodies.length; i++) {
-      const body = bodies[i];
-      if (!body) continue;
+    for (let index = 0; index < orbits.length; index += 1) {
+      const orbit = orbits[index];
+      const theta = phase + orbit.angleOffset;
+      scratch.position
+        .set(
+          Math.cos(theta) * orbit.radius,
+          orbit.height,
+          Math.sin(theta) * orbit.radius,
+        )
+        .applyQuaternion(tiltQuat);
+      scratch.spinQuaternion.setFromAxisAngle(
+        orbit.spinAxis,
+        orbit.spinRate * time,
+      );
+      scratch.quaternion
+        .copy(orbit.baseQuaternion)
+        .multiply(scratch.spinQuaternion);
+      scratch.scale.setScalar(orbit.scale);
+      scratch.matrix.compose(
+        scratch.position,
+        scratch.quaternion,
+        scratch.scale,
+      );
+      mesh.setMatrixAt(index, scratch.matrix);
 
-      const t = body.translation();
-      const r2 = t.x * t.x + t.y * t.y + t.z * t.z;
-
-      // Guarda de singularidad si un bloque cae al interior del planeta
-      if (r2 < NEPTUNE_EQ_RADIUS * NEPTUNE_EQ_RADIUS * 0.9) continue;
-
-      const invR3 = 1.0 / (r2 * Math.sqrt(r2));
-      const factor = -(NEPTUNE_MU * body.mass()) * invR3;
-
-      _force.x = t.x * factor;
-      _force.y = t.y * factor;
-      _force.z = t.z * factor;
-
-      body.resetForces(false);
-      body.addForce(_force, false);
+      const body = bodies?.[index];
+      if (body) {
+        if (isPaused || !showRingBoulders) {
+          body.setTranslation(scratch.position, true);
+          body.setRotation(scratch.quaternion, true);
+        }
+        body.setNextKinematicTranslation(scratch.position);
+        body.setNextKinematicRotation(scratch.quaternion);
+      }
     }
-  });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, -5);
 
   const handleContactForce = (payload: ContactForcePayload) => {
     // Prioriza el audio cuando la sonda impacta los bloques (o choques fuertes entre hielo)
@@ -264,15 +313,14 @@ export function RingBouldersPhysics({
     <InstancedRigidBodies
       ref={rigidBodiesRef}
       instances={instances}
+      type="kinematicPosition"
       colliders="ball"
       restitution={0.35}
       friction={0.12}
-      linearDamping={0.0}
-      angularDamping={0.01}
-      canSleep={false}
       onContactForce={handleContactForce}
     >
       <instancedMesh
+        ref={meshRef}
         args={[boulderGeometry, boulderMaterial, count]}
         visible={showRingBoulders}
         castShadow={false}

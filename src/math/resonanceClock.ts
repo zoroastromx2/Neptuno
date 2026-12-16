@@ -29,9 +29,14 @@ export function wrapAngle(angleRad: number): number {
   return Math.atan2(Math.sin(angleRad), Math.cos(angleRad));
 }
 
+export function computeArcPhaseRad(daysSinceJ2000: number): number {
+  return wrapAngle(
+    (daysSinceJ2000 / ADAMS_ORBIT_PERIOD_DAYS) * TWO_PI,
+  );
+}
+
 export function updateResonanceClock(daysSinceJ2000: number): void {
-  const arcPhaseRad =
-    (daysSinceJ2000 / ADAMS_ORBIT_PERIOD_DAYS) * TWO_PI;
+  const arcPhaseRad = computeArcPhaseRad(daysSinceJ2000);
   const galateaAngleRad =
     (daysSinceJ2000 / GALATEA_RESONANCE_PERIOD_DAYS) * TWO_PI;
   const synodicDeltaRad = wrapAngle(
