@@ -18,6 +18,7 @@ import {
   type CameraPresetRequest,
 } from "@/math/ephemerisCamera";
 import {
+  MS_PER_DAY,
   SIM_RATE_PRESETS,
   setSimClockEpoch,
   simClock,
@@ -34,6 +35,14 @@ let cameraPresetSequence = 0;
 function nextCameraPresetVersion(): number {
   cameraPresetSequence += 1;
   return cameraPresetSequence;
+}
+
+function getTritonEventTargetEpoch(
+  event: TritonEclipseEvent,
+): number {
+  return event.kind === "TRANSIT_SHADOW"
+    ? event.midEpochMs - 10 * 60_000
+    : event.startEpochMs + 2 * 60_000;
 }
 const GRID_MODE_CYCLE: Record<
   CelestialGridMode,
@@ -505,8 +514,24 @@ export const useSimStore = create<SimState>((set) => ({
     neptuneAudio.playEphemerisCue("epoch");
   },
   searchAndJumpTritonEvent: (kind, direction) => {
+    let searchDays = simClock.daysSinceJ2000;
+    const previousEvent = useSimStore.getState().lastFoundTritonEvent;
+    if (previousEvent && previousEvent.kind === kind) {
+      const previousTargetMs =
+        getTritonEventTargetEpoch(previousEvent);
+      if (
+        simClock.epochMs >= previousTargetMs &&
+        simClock.epochMs <= previousEvent.endEpochMs
+      ) {
+        const boundaryMs =
+          direction === 1
+            ? previousEvent.endEpochMs
+            : previousEvent.startEpochMs;
+        searchDays += (boundaryMs - simClock.epochMs) / MS_PER_DAY;
+      }
+    }
     const event = findTritonEvent(
-      simClock.daysSinceJ2000,
+      searchDays,
       kind,
       direction,
     );
@@ -514,9 +539,7 @@ export const useSimStore = create<SimState>((set) => ({
       return;
     }
     const isTransit = kind === "TRANSIT_SHADOW";
-    const targetEpochMs = isTransit
-      ? event.midEpochMs - 10 * 60_000
-      : event.startEpochMs + 2 * 60_000;
+    const targetEpochMs = getTritonEventTargetEpoch(event);
     const preset = isTransit
       ? buildTritonShadowCameraPreset(
           event,
