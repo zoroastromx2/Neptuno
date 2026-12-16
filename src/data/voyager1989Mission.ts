@@ -320,7 +320,6 @@ export function formatVoyagerMilestoneTime(utc: string): string {
 export function getVoyagerTargetPosition(
   targetKey: VoyagerTargetKey,
   targetOffset: readonly [number, number, number],
-  elapsedSeconds: number,
   tritonPosition: Vector3,
   target = new Vector3(),
 ): Vector3 {

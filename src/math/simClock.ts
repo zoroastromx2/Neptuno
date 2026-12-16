@@ -5,14 +5,12 @@ export interface SimClockState {
   epochMs: number;
   daysSinceJ2000: number;
   shaderTimeSec: number;
-  lastDeltaSimDays: number;
 }
 
 export const simClock: SimClockState = {
   epochMs: J2000_EPOCH_MS,
   daysSinceJ2000: 0,
   shaderTimeSec: 0,
-  lastDeltaSimDays: 0,
 };
 
 export function setSimClockEpoch(epochMs: number): void {

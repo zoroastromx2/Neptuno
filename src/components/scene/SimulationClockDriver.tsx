@@ -62,8 +62,6 @@ export function SimulationClockDriver() {
     if (state.cameraMode === "VOYAGER_1989") {
       const epochMs = getVoyagerEpochMs(voyagerRuntime.progress);
       setSimClockEpoch(epochMs);
-      simClock.lastDeltaSimDays =
-        (epochMs - previousEpochMs) / MS_PER_DAY;
 
       if (!state.isPaused && state.voyagerPlaying) {
         const effectiveRate =
@@ -72,17 +70,15 @@ export function SimulationClockDriver() {
           dampedShaderRate(effectiveRate) * dt;
       }
     } else if (state.isPaused) {
-      simClock.lastDeltaSimDays = 0;
+      // Simulation time is paused.
     } else if (state.isLiveRealTime) {
       const now = Date.now();
-      simClock.lastDeltaSimDays = (now - previousEpochMs) / MS_PER_DAY;
       setSimClockEpoch(now);
       simClock.shaderTimeSec += dampedShaderRate(1) * dt;
     } else {
       const deltaSimDays =
         (dt * state.simRateSecPerSec) / (MS_PER_DAY / 1000);
       setSimClockEpoch(previousEpochMs + deltaSimDays * MS_PER_DAY);
-      simClock.lastDeltaSimDays = deltaSimDays;
       simClock.shaderTimeSec +=
         dampedShaderRate(state.simRateSecPerSec) * dt;
     }

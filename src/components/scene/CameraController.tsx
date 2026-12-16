@@ -272,7 +272,7 @@ export function CameraController() {
     controls.target.copy(_targetPos);
   };
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (cameraMode === "ORBIT" || cameraMode === "TRITON") {
       if (starLookTargetDir) {
         hasPrevPosRef.current = false;
@@ -541,14 +541,12 @@ export function CameraController() {
     getVoyagerTargetPosition(
       currentMilestone.targetKey,
       currentMilestone.targetOffset,
-      state.clock.elapsedTime,
       tritonPosition.current,
       scratch.voyagerTargetCurrent,
     );
     getVoyagerTargetPosition(
       nextMilestone.targetKey,
       nextMilestone.targetOffset,
-      state.clock.elapsedTime,
       tritonPosition.current,
       scratch.voyagerTargetNext,
     );

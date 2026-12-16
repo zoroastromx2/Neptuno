@@ -1,4 +1,4 @@
-import { Vector3, type Texture } from "three";
+import type { Texture } from "three";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import {
   abs,

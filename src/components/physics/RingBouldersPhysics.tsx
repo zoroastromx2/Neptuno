@@ -292,21 +292,19 @@ export function RingBouldersPhysics({
   }, -5);
 
   const handleContactForce = (payload: ContactForcePayload) => {
-    // Prioriza el audio cuando la sonda impacta los bloques (o choques fuertes entre hielo)
+    // Los bloques son cinemáticos: solo suenan los impactos de la sonda.
     const otherType = (
       payload.other.rigidBodyObject?.userData as
         | { type?: string }
         | undefined
     )?.type;
+    if (otherType !== "recon_probe") {
+      return;
+    }
     const impulse = Number.isFinite(payload.totalForceMagnitude)
       ? Math.max(0, Math.min(payload.totalForceMagnitude, 600))
       : 0;
-
-    if (otherType === "recon_probe") {
-      neptuneAudio.triggerIceImpact(Math.max(impulse, 1.5));
-    } else if (impulse > 1.2) {
-      neptuneAudio.triggerIceImpact(impulse * 0.45);
-    }
+    neptuneAudio.triggerIceImpact(Math.max(impulse, 1.5));
   };
 
   return (
