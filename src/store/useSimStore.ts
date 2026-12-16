@@ -397,6 +397,13 @@ export const useSimStore = create<SimState>((set) => ({
     set((state) => {
       setSimClockEpoch(epochMs);
       return {
+        ...(state.cameraMode === "VOYAGER_1989"
+          ? {
+              cameraMode: "ORBIT" as const,
+              selectedMoonId: null,
+              voyagerOpticalView: false,
+            }
+          : {}),
         isLiveRealTime: false,
         timeWarpVersion: state.timeWarpVersion + 1,
         activeEphemerisId: null,

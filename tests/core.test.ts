@@ -33,6 +33,7 @@ import {
   MS_PER_DAY,
   SIM_RATE_PRESETS,
   formatSimRateLabel,
+  simClock,
 } from "@/math/simClock";
 import { findTritonEvent } from "@/math/tritonEventFinder";
 import { voyagerRuntime } from "@/data/voyager1989Mission";
@@ -191,6 +192,17 @@ test("Triton event buttons return distinct next and previous events", () => {
   assert.ok(back && back.midEpochMs < second.midEpochMs);
   if (!back) return;
   assert.ok(Math.abs(back.midEpochMs - first.midEpochMs) < 1000);
+});
+
+test("Date jump exits Voyager mode instead of being overwritten", () => {
+  const store = () => useSimStore.getState();
+  store().setCameraMode("ORBIT");
+  store().setCameraMode("VOYAGER_1989");
+  const target = Date.UTC(2046, 6, 8, 15, 13, 0);
+  store().jumpToEpochMs(target);
+  assert.equal(store().cameraMode, "ORBIT");
+  assert.equal(store().voyagerOpticalView, false);
+  assert.equal(simClock.epochMs, target);
 });
 
 test("Ephemeris selection clears after LIVE or rate changes", () => {
