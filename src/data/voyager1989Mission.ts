@@ -288,6 +288,21 @@ export function getVoyagerEpochMs(progress: number): number {
   );
 }
 
+export function shouldSyncVoyagerProgress(
+  progress: number,
+  lastWrittenProgress: number,
+  elapsedSeconds: number,
+  lastStoreSyncSeconds: number,
+  isPlaying: boolean,
+): boolean {
+  return (
+    Math.abs(progress - lastWrittenProgress) > 1e-6 &&
+    (!isPlaying ||
+      progress >= 1 ||
+      elapsedSeconds - lastStoreSyncSeconds >= 0.1)
+  );
+}
+
 export function formatVoyagerScet(progress: number): string {
   const totalSeconds = Math.round(getVoyagerMissionMinutes(progress) * 60);
   const hours = Math.floor(totalSeconds / 3600);

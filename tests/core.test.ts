@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Vector3 } from "three";
+import { spawn } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { Group, Vector3 } from "three";
 import { getMoonById } from "@/data/neptuneMoonsCatalog";
 import {
   computeMoonPosition3D,
@@ -16,6 +26,7 @@ import {
   PROBE_MU_WORLD,
   PROBE_TIME_SCALE,
   TRITON_SEMI_MAJOR_AXIS_WORLD,
+  computeMagneticFluxAtProbe,
   computeTritonPosition3D,
   getNeptuneSurfaceRadius,
 } from "@/math/neptuneConstants";
@@ -41,8 +52,42 @@ import {
   simClock,
 } from "@/math/simClock";
 import { findTritonEvent } from "@/math/tritonEventFinder";
-import { voyagerRuntime } from "@/data/voyager1989Mission";
+import {
+  shouldSyncVoyagerProgress,
+  voyagerRuntime,
+} from "@/data/voyager1989Mission";
 import { useSimStore } from "@/store/useSimStore";
+
+async function getFreePort(): Promise<number> {
+  return new Promise((resolvePort, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address();
+      const port =
+        typeof address === "object" && address ? address.port : 0;
+      probe.close((error) => {
+        if (error) reject(error);
+        else resolvePort(port);
+      });
+    });
+  });
+}
+
+async function waitForServer(url: string): Promise<void> {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    try {
+      const response = await fetch(url);
+      if (response.status > 0) return;
+    } catch {
+      // The child server is still starting.
+    }
+    await new Promise((resolveDelay) =>
+      setTimeout(resolveDelay, 50),
+    );
+  }
+  throw new Error("Preview server did not start");
+}
 
 function resetStore(): void {
   const store = useSimStore.getState();
@@ -263,6 +308,132 @@ test("Ephemeris selection clears when entering or leaving Voyager", () => {
   useSimStore.setState({ activeEphemerisId: "voyager2_1989" });
   store().setCameraMode("ORBIT");
   assert.equal(store().activeEphemerisId, null);
+});
+
+test("Voyager store sync is throttled while playing", () => {
+  assert.equal(
+    shouldSyncVoyagerProgress(0.1, 0.09, 0.05, 0, true),
+    false,
+  );
+  assert.equal(
+    shouldSyncVoyagerProgress(0.1, 0.09, 0.1, 0, true),
+    true,
+  );
+  assert.equal(
+    shouldSyncVoyagerProgress(0.1, 0.09, 0.01, 0, false),
+    true,
+  );
+  assert.equal(
+    shouldSyncVoyagerProgress(1, 0.99, 0.01, 0, true),
+    true,
+  );
+});
+
+test("Guide-star aiming clears focus and is ignored in Voyager", () => {
+  resetStore();
+  const store = () => useSimStore.getState();
+  store().setCameraMode("TRITON");
+  store().lookAtGuideStar("canopus");
+  assert.equal(store().cameraMode, "ORBIT");
+  assert.equal(store().selectedMoonId, null);
+  assert.equal(store().selectedGuideStarId, "canopus");
+  assert.notEqual(store().starLookTargetDir, null);
+
+  store().clearStarLookTarget();
+  assert.equal(store().starLookTargetDir, null);
+  store().setCameraMode("VOYAGER_1989");
+  store().lookAtGuideStar("canopus");
+  assert.equal(store().starLookTargetDir, null);
+});
+
+test("Audio magnetic flux decreases with distance", () => {
+  const group = new Group();
+  const near = computeMagneticFluxAtProbe(
+    new Vector3(0, 0, 20),
+    group,
+    NEPTUNE_RADIUS_WORLD,
+  );
+  const far = computeMagneticFluxAtProbe(
+    new Vector3(0, 0, 80),
+    group,
+    NEPTUNE_RADIUS_WORLD,
+  );
+  assert.ok(near > far);
+  assert.ok(near >= 0 && near <= 1);
+  assert.ok(far >= 0 && far <= 1);
+});
+
+test("Static preview server serves out and basePath routes", async () => {
+  const fixture = mkdtempSync(join(tmpdir(), "neptuno-preview-"));
+  mkdirSync(join(fixture, "out", "_next"), { recursive: true });
+  mkdirSync(join(fixture, "out", "models"), { recursive: true });
+  writeFileSync(
+    join(fixture, "out", "index.html"),
+    "<!doctype html><h1>Neptuno</h1>",
+  );
+  writeFileSync(
+    join(fixture, "out", "_next", "app.js"),
+    "export {};",
+  );
+  writeFileSync(
+    join(fixture, "out", "models", "tiny.glb"),
+    Buffer.from([0, 1, 2, 3]),
+  );
+
+  const port = await getFreePort();
+  const serverScript = resolve(
+    process.cwd(),
+    "scripts",
+    "serve-out.mjs",
+  );
+  const child = spawn(process.execPath, [serverScript], {
+    cwd: fixture,
+    env: {
+      ...process.env,
+      PORT: String(port),
+      NEXT_PUBLIC_BASE_PATH: "/Neptuno",
+    },
+    stdio: "ignore",
+  });
+
+  try {
+    await waitForServer(`http://localhost:${port}/`);
+    const page = await fetch(`http://localhost:${port}/Neptuno/`);
+    assert.equal(page.status, 200);
+    assert.match(
+      page.headers.get("content-type") ?? "",
+      /text\/html/,
+    );
+    assert.match(await page.text(), /Neptuno/);
+
+    const asset = await fetch(
+      `http://localhost:${port}/Neptuno/_next/app.js`,
+    );
+    assert.equal(asset.status, 200);
+    assert.match(
+      asset.headers.get("content-type") ?? "",
+      /javascript/,
+    );
+
+    const model = await fetch(
+      `http://localhost:${port}/Neptuno/models/tiny.glb`,
+    );
+    assert.equal(model.status, 200);
+    assert.equal(
+      model.headers.get("content-type"),
+      "model/gltf-binary",
+    );
+  } finally {
+    await new Promise<void>((resolveExit) => {
+      if (child.exitCode !== null) {
+        resolveExit();
+        return;
+      }
+      child.once("exit", () => resolveExit());
+      child.kill();
+    });
+    rmSync(fixture, { recursive: true, force: true });
+  }
 });
 
 test("Voyager shortcut opens at periapsis, paused", () => {

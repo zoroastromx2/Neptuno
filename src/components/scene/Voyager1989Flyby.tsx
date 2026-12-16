@@ -26,6 +26,7 @@ import {
   getVoyagerMilestoneAtProgress,
   getVoyagerPosition,
   getVoyagerTangent,
+  shouldSyncVoyagerProgress,
   voyagerRuntime,
 } from "@/data/voyager1989Mission";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
@@ -225,14 +226,14 @@ export function Voyager1989Flyby() {
     }
     voyagerRuntime.progress = progressRef.current;
 
-    const storeSyncDue =
-      !voyagerPlaying ||
-      progressRef.current >= 1 ||
-      state.clock.elapsedTime - lastStoreSyncRef.current >= 0.1;
     if (
-      Math.abs(progressRef.current - lastWrittenProgressRef.current) >
-        1e-6 &&
-      storeSyncDue
+      shouldSyncVoyagerProgress(
+        progressRef.current,
+        lastWrittenProgressRef.current,
+        state.clock.elapsedTime,
+        lastStoreSyncRef.current,
+        voyagerPlaying,
+      )
     ) {
       lastStoreSyncRef.current = state.clock.elapsedTime;
       lastWrittenProgressRef.current = progressRef.current;
