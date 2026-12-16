@@ -14,7 +14,10 @@ import {
   computeSubSolarLatitudeDeg,
   getNeptuneSeasonLabelEs,
 } from "@/math/neptuneSeasons";
-import { simClock } from "@/math/simClock";
+import {
+  formatSimRateLabel,
+  simClock,
+} from "@/math/simClock";
 import type { TritonEventKind } from "@/math/tritonEventFinder";
 import { useSimStore } from "@/store/useSimStore";
 
@@ -52,25 +55,6 @@ function formatEventDate(epochMs: number): string {
   return `${pad(date.getUTCDate())} ${
     MONTHS_ES[date.getUTCMonth()]
   } ${date.getUTCFullYear()}`;
-}
-
-function formatRate(rateSecPerSec: number): string {
-  if (rateSecPerSec === 3_600) {
-    return "1 h/s";
-  }
-  if (rateSecPerSec === 1_800) {
-    return "30 min/s";
-  }
-  if (rateSecPerSec === 60) {
-    return "1 min/s";
-  }
-  if (rateSecPerSec === 180) {
-    return "3 min/s";
-  }
-  if (rateSecPerSec === 300) {
-    return "5 min/s";
-  }
-  return `${rateSecPerSec.toFixed(0)} s/s`;
 }
 
 function formatSignedDegrees(value: number): string {
@@ -297,7 +281,7 @@ export function EventsEphemerisPanel() {
                   </span>
                   <span className="ephemeris-event-meta">
                     {formatEventDate(event.epochMs)} ·{" "}
-                    {formatRate(event.recommendedRate)}
+                    {formatSimRateLabel(event.recommendedRate)}
                   </span>
                 </button>
                 {event.voyagerOption ? (

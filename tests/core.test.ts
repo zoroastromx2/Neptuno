@@ -31,6 +31,8 @@ import {
 import {
   J2000_EPOCH_MS,
   MS_PER_DAY,
+  SIM_RATE_PRESETS,
+  formatSimRateLabel,
 } from "@/math/simClock";
 import { findTritonEvent } from "@/math/tritonEventFinder";
 import { useSimStore } from "@/store/useSimStore";
@@ -146,6 +148,23 @@ test("Adams arc phase wraps and repeats with its orbital period", () => {
 
   updateResonanceClock(1234.5);
   assert.ok(Math.abs(resonanceClock.arcPhaseRad - phase) < 1e-12);
+});
+
+test("Event time rates share labels in the preset table", () => {
+  const eventRates = [
+    [180, "3 min/s"],
+    [300, "5 min/s"],
+    [1_800, "30 min/s"],
+    [3_600, "1 h/s"],
+  ] as const;
+  for (const [rate, label] of eventRates) {
+    assert.ok(
+      SIM_RATE_PRESETS.some(
+        (preset) => preset.value === rate && preset.label === label,
+      ),
+    );
+    assert.equal(formatSimRateLabel(rate), label);
+  }
 });
 
 test("Triton event buttons return distinct next and previous events", () => {

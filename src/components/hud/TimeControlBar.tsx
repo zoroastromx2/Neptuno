@@ -6,7 +6,7 @@ import {
 } from "react";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
-  SIM_RATE_PRESETS,
+  formatSimRateLabel,
   simClock,
 } from "@/math/simClock";
 import { useSimStore } from "@/store/useSimStore";
@@ -45,10 +45,7 @@ function formatRateLabel(
   if (isLiveRealTime && rateSecPerSec === 1) {
     return "TIEMPO REAL · 1 s/s";
   }
-  const preset = SIM_RATE_PRESETS.find(
-    (item) => item.value === rateSecPerSec,
-  );
-  return preset?.label ?? `${rateSecPerSec.toFixed(2)} s/s`;
+  return formatSimRateLabel(rateSecPerSec);
 }
 
 function isTextInput(target: EventTarget | null): boolean {

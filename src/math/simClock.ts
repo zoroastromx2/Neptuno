@@ -32,12 +32,22 @@ export const SIM_RATE_PRESETS: readonly SimRatePreset[] = [
   { value: -3_600, label: "−1 h/s" },
   { value: 1, label: "1 s/s" },
   { value: 60, label: "1 min/s" },
+  { value: 180, label: "3 min/s" },
+  { value: 300, label: "5 min/s" },
+  { value: 1_800, label: "30 min/s" },
   { value: 3_600, label: "1 h/s" },
   { value: 21_600, label: "6 h/s" },
   { value: 86_400, label: "1 día/s" },
   { value: 2_592_000, label: "30 d/s" },
   { value: 31_557_600, label: "1 año/s" },
 ] as const;
+
+export function formatSimRateLabel(rateSecPerSec: number): string {
+  return (
+    SIM_RATE_PRESETS.find((item) => item.value === rateSecPerSec)
+      ?.label ?? `${rateSecPerSec.toFixed(2)} s/s`
+  );
+}
 
 export const VOYAGER_FLYBY_START_EPOCH_MS = Date.UTC(
   1989,
