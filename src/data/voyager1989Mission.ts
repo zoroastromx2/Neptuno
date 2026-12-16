@@ -148,7 +148,9 @@ controlPoints.push(
       -VOYAGER_TRITON_FLYBY_DISTANCE_WORLD,
     ),
 );
-controlPoints.push(new Vector3(-20, -15, 20));
+controlPoints.push(
+  new Vector3(-20, -15, 20).applyQuaternion(NEPTUNE_GROUP_QUATERNION),
+);
 
 export const VOYAGER_TRAJECTORY = new CatmullRomCurve3(
   controlPoints,
