@@ -94,6 +94,9 @@ export function EventsEphemerisPanel() {
   const jumpToEphemerisEvent = useSimStore(
     (state) => state.jumpToEphemerisEvent,
   );
+  const jumpToMilestone = useSimStore(
+    (state) => state.jumpToMilestone,
+  );
   const searchAndJumpTritonEvent = useSimStore(
     (state) => state.searchAndJumpTritonEvent,
   );
@@ -186,6 +189,7 @@ export function EventsEphemerisPanel() {
   const handleVoyager = () => {
     jumpToEphemerisEvent("voyager2_1989");
     setCameraMode("VOYAGER_1989");
+    jumpToMilestone("periapsis");
   };
 
   const handleSearch = (

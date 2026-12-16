@@ -211,6 +211,18 @@ test("Ephemeris selection clears after LIVE or rate changes", () => {
   assert.equal(store().activeEphemerisId, null);
 });
 
+test("Voyager shortcut opens at periapsis, paused", () => {
+  const store = () => useSimStore.getState();
+  store().setCameraMode("ORBIT");
+  store().jumpToEphemerisEvent("voyager2_1989");
+  store().setCameraMode("VOYAGER_1989");
+  store().jumpToMilestone("periapsis");
+  assert.equal(store().voyagerProgress, 0.48);
+  assert.equal(store().activeMilestoneId, "periapsis");
+  assert.equal(store().voyagerPlaying, false);
+  assert.equal(voyagerRuntime.progress, 0.48);
+});
+
 test("Voyager seek actions keep runtime and store in sync", () => {
   const store = () => useSimStore.getState();
   store().setCameraMode("VOYAGER_1989");
