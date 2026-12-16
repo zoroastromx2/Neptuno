@@ -2,7 +2,6 @@ import { Vector3 } from "three";
 import { equatorialToEclipticDir } from "@/data/brightStarsCatalog";
 
 const DEG2RAD = Math.PI / 180;
-const RAD2DEG = 180 / Math.PI;
 
 const GALACTIC_NORTH_RA_HOURS =
   12 + 51 / 60 + 26.28 / 3600;
@@ -34,25 +33,6 @@ const eastScratch = new Vector3()
 export const GALACTIC_NORTH_POLE_VEC3 = northScratch;
 export const GALACTIC_CENTER_VEC3 = centerScratch;
 export const GALACTIC_EAST_VEC3 = eastScratch;
-
-export const GALACTIC_NORTH_POLE_XYZ = [
-  northScratch.x,
-  northScratch.y,
-  northScratch.z,
-] as const;
-export const GALACTIC_CENTER_XYZ = [
-  centerScratch.x,
-  centerScratch.y,
-  centerScratch.z,
-] as const;
-export const GALACTIC_EAST_XYZ = [
-  eastScratch.x,
-  eastScratch.y,
-  eastScratch.z,
-] as const;
-
-export const GALACTIC_INCLINATION_DEG =
-  Math.acos(northScratch.y) * RAD2DEG;
 
 export function eclipticLonLatToDir(
   lonDeg: number,

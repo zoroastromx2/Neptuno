@@ -2,23 +2,12 @@
 
 import { useEffect } from "react";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
+import { formatDecimal, formatInteger } from "@/lib/format";
 import {
   useSimStore,
   type AudioCtxStatus,
   type RenderBackendType,
 } from "@/store/useSimStore";
-
-function formatInteger(value: number): string {
-  return Math.round(Number.isFinite(value) ? value : 0)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-}
-
-function formatDecimal(value: number): string {
-  return (Number.isFinite(value) ? value : 0)
-    .toFixed(1)
-    .replace(".", ",");
-}
 
 function backendTone(backend: RenderBackendType): string {
   if (backend === "WebGPU") {
@@ -105,7 +94,7 @@ export function DiagnosticsPanel() {
   const backendClass = backendTone(diagnostics.backend);
   const sampleRate =
     diagnostics.audioSampleRate > 0
-      ? `${formatDecimal(diagnostics.audioSampleRate / 1000)} kHz`
+      ? `${formatDecimal(diagnostics.audioSampleRate / 1000, 1)} kHz`
       : "—";
 
   return (
@@ -142,9 +131,7 @@ export function DiagnosticsPanel() {
         >
           <div className="diagnostics-head">
             <span>DIAGNÓSTICO TÉCNICO</span>
-            <span className="diagnostics-rate">
-              {diagnosticsOpen ? "4 HZ" : "1 HZ"}
-            </span>
+            <span className="diagnostics-rate">4 HZ</span>
           </div>
 
           <div className="diagnostics-row">
@@ -164,7 +151,7 @@ export function DiagnosticsPanel() {
               {diagnostics.fps} FPS
             </span>
             <span className="diagnostics-metric">
-              {formatDecimal(diagnostics.frameTimeMs)} ms
+              {formatDecimal(diagnostics.frameTimeMs, 1)} ms
             </span>
             <span className="diagnostics-metric">
               {formatInteger(diagnostics.drawCalls)} calls

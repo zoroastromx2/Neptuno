@@ -16,6 +16,11 @@ import {
   NEPTUNE_AXIAL_TILT_DEG,
 } from "@/math/neptuneConstants";
 import {
+  formatDecimal,
+  formatInteger,
+  isTextInput,
+} from "@/lib/format";
+import {
   useSimStore,
   type CameraMode,
   type ColorPalette,
@@ -97,26 +102,6 @@ const CONTROL_LEGEND = [
 ];
 
 const SUN_DISTANCE = "30,07 UA";
-
-function isTextInput(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.tagName === "INPUT" ||
-      target.tagName === "TEXTAREA" ||
-      target.tagName === "SELECT" ||
-      target.isContentEditable)
-  );
-}
-
-function formatInteger(value: number): string {
-  const rounded = Math.round(Number.isFinite(value) ? value : 0);
-  return rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-}
-
-function formatDecimal(value: number, digits = 2): string {
-  const safe = Number.isFinite(value) ? value : 0;
-  return safe.toFixed(digits).replace(".", ",");
-}
 
 function AudioSpectrum({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -227,15 +212,6 @@ export function NeptuneHUD() {
   const setAudioEnabled = useSimStore((state) => state.setAudioEnabled);
   const setMasterVolume = useSimStore((state) => state.setMasterVolume);
   const [consoleOpen, setConsoleOpen] = useState(true);
-
-  useEffect(() => {
-    const cleanup = neptuneAudio.bindAutoUnlock();
-    return cleanup;
-  }, []);
-
-  useEffect(() => {
-    void neptuneAudio.setEnabled(audioEnabled);
-  }, [audioEnabled]);
 
   useEffect(() => {
     neptuneAudio.setMasterVolume(masterVolume);

@@ -110,7 +110,6 @@ interface SimState {
   cameraMode: CameraMode;
   colorPalette: ColorPalette;
   skyExposureMode: SkyExposureMode;
-  timeScale: number;
   isPaused: boolean;
   isLiveRealTime: boolean;
   simRateSecPerSec: number;
@@ -155,7 +154,6 @@ interface SimState {
   setCameraMode: (mode: CameraMode) => void;
   setColorPalette: (palette: ColorPalette) => void;
   setSkyExposureMode: (mode: SkyExposureMode) => void;
-  setTimeScale: (timeScale: number) => void;
   setPaused: (paused: boolean) => void;
   togglePaused: () => void;
   setSimRate: (rateSecPerSec: number) => void;
@@ -233,7 +231,6 @@ export const useSimStore = create<SimState>((set) => ({
   cameraMode: "ORBIT",
   colorPalette: "TRUE_COLOR",
   skyExposureMode: "AUTO",
-  timeScale: 1,
   isPaused: false,
   isLiveRealTime: true,
   simRateSecPerSec: 1,
@@ -339,7 +336,6 @@ export const useSimStore = create<SimState>((set) => ({
     }),
   setColorPalette: (colorPalette) => set({ colorPalette }),
   setSkyExposureMode: (skyExposureMode) => set({ skyExposureMode }),
-  setTimeScale: (timeScale) => set({ timeScale }),
   setPaused: (isPaused) => set({ isPaused }),
   togglePaused: () => set((state) => ({ isPaused: !state.isPaused })),
   setSimRate: (simRateSecPerSec) => {

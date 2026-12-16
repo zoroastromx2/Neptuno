@@ -15,22 +15,11 @@ import {
   getMoonOrbitTone,
   type MoonDef,
 } from "@/data/neptuneMoonsCatalog";
+import { formatDecimal, formatInteger } from "@/lib/format";
 import { MOON_ORBIT_SCALE_NOTE } from "@/math/keplerSolver";
 import { useSimStore } from "@/store/useSimStore";
 
 type MoonTab = "regular" | "irregular";
-
-function formatInteger(value: number): string {
-  return Math.round(Number.isFinite(value) ? value : 0)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-}
-
-function formatDecimal(value: number, digits = 2): string {
-  return (Number.isFinite(value) ? value : 0)
-    .toFixed(digits)
-    .replace(".", ",");
-}
 
 function formatPeriod(days: number): string {
   const absolute = Math.abs(days);

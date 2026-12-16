@@ -19,6 +19,7 @@ import {
   simClock,
 } from "@/math/simClock";
 import type { TritonEventKind } from "@/math/tritonEventFinder";
+import { formatUtc, isTextInput } from "@/lib/format";
 import { useSimStore } from "@/store/useSimStore";
 
 const MONTHS_ES = [
@@ -38,16 +39,6 @@ const MONTHS_ES = [
 
 function pad(value: number): string {
   return value.toString().padStart(2, "0");
-}
-
-function formatUtc(epochMs: number): string {
-  if (!Number.isFinite(epochMs)) {
-    return "—";
-  }
-  return `${new Date(epochMs)
-    .toISOString()
-    .replace("T", " ")
-    .slice(0, 19)} UTC`;
 }
 
 function formatEventDate(epochMs: number): string {
@@ -82,16 +73,6 @@ function parseDateTimeLocalUtc(value: string): number {
   }
   const withSeconds = value.length === 16 ? `${value}:00` : value;
   return Date.parse(`${withSeconds}Z`);
-}
-
-function isTextInput(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.tagName === "INPUT" ||
-      target.tagName === "TEXTAREA" ||
-      target.tagName === "SELECT" ||
-      target.isContentEditable)
-  );
 }
 
 export function EventsEphemerisPanel() {

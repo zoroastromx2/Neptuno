@@ -1,4 +1,4 @@
-import { Group, Matrix4, Quaternion, Vector3 } from "three";
+import { Quaternion, Vector3, type Group } from "three";
 
 export const DEG2RAD = Math.PI / 180;
 
@@ -8,19 +8,14 @@ export const NEPTUNE_RADIUS_WORLD = 10;
 export const KM_PER_UNIT = NEPTUNE_EQ_RADIUS_KM / NEPTUNE_RADIUS_WORLD;
 export const NEPTUNE_POLAR_RADIUS_WORLD =
   NEPTUNE_RADIUS_WORLD * (NEPTUNE_POLAR_RADIUS_KM / NEPTUNE_EQ_RADIUS_KM);
-export const NEPTUNE_OBLATENESS =
-  1 - NEPTUNE_POLAR_RADIUS_WORLD / NEPTUNE_RADIUS_WORLD;
 export const NEPTUNE_AXIAL_TILT_DEG = 28.32;
 export const NEPTUNE_AXIAL_TILT_RAD = NEPTUNE_AXIAL_TILT_DEG * DEG2RAD;
 export const NEPTUNE_ROTATION_PERIOD_H = 16.11;
 export const NEPTUNE_ROTATION_PERIOD_S = NEPTUNE_ROTATION_PERIOD_H * 3600;
-export const NEPTUNE_MU_KM3_S2 = 6.835e6;
 
 export const MAGNETIC_DIPOLE_TILT_DEG = 47;
 export const MAGNETIC_DIPOLE_TILT_RAD = MAGNETIC_DIPOLE_TILT_DEG * DEG2RAD;
 export const MAGNETIC_DIPOLE_OFFSET_RN = 0.55;
-export const MAGNETIC_DIPOLE_OFFSET_WORLD =
-  MAGNETIC_DIPOLE_OFFSET_RN * NEPTUNE_RADIUS_WORLD;
 export const MAGNETIC_DIPOLE_OFFSET_COMPONENTS = [
   0.18, -0.32, 0.41,
 ] as const;
@@ -32,13 +27,6 @@ const MAGNETIC_TILT_COS = Math.cos(MAGNETIC_DIPOLE_TILT_RAD);
 const MAGNETIC_TILT_SIN = Math.sin(MAGNETIC_DIPOLE_TILT_RAD);
 const _probeLocal = new Vector3();
 
-const MAGNETIC_AXIS_LOCAL_VECTOR = new Vector3(
-  Math.sin(MAGNETIC_DIPOLE_TILT_RAD),
-  Math.cos(MAGNETIC_DIPOLE_TILT_RAD),
-  0,
-).normalize();
-
-export const MAGNETIC_AXIS_LOCAL = MAGNETIC_AXIS_LOCAL_VECTOR.clone();
 export const TRITON_RADIUS_KM = 1353.4;
 export const TRITON_RADIUS_WORLD = TRITON_RADIUS_KM / KM_PER_UNIT;
 export const TRITON_ORBIT_INCLINATION_DEG = 156.885;
@@ -49,13 +37,8 @@ export const TRITON_ORBIT_PERIOD_S = TRITON_ORBIT_PERIOD_DAYS * 86400;
 export const TRITON_SEMI_MAJOR_AXIS_KM = 354_759;
 export const TRITON_SEMI_MAJOR_AXIS_WORLD =
   TRITON_SEMI_MAJOR_AXIS_KM / KM_PER_UNIT;
-export const TRITON_MU_KM3_S2 = 1.427e3;
 
 export const SIM_ORBIT_BOOST = 180;
-export const NEPTUNE_MU_WORLD =
-  (NEPTUNE_MU_KM3_S2 / KM_PER_UNIT ** 3) * SIM_ORBIT_BOOST ** 2;
-export const TRITON_MU_WORLD =
-  (TRITON_MU_KM3_S2 / KM_PER_UNIT ** 3) * SIM_ORBIT_BOOST ** 2;
 export const TRITON_ORBIT_PERIOD_WORLD_S =
   Math.abs(TRITON_ORBIT_PERIOD_S) / SIM_ORBIT_BOOST;
 
@@ -91,10 +74,6 @@ export function getNeptuneSurfaceRadius(
     )
   );
 }
-
-const NEPTUNE_MAGNETIC_FRAME = new Group();
-NEPTUNE_MAGNETIC_FRAME.quaternion.copy(NEPTUNE_GROUP_QUATERNION);
-NEPTUNE_MAGNETIC_FRAME.updateMatrixWorld(true);
 
 export const SUN_POSITION = new Vector3(760, 120, 360);
 export const SUN_DIRECTION = SUN_POSITION.clone().normalize();
@@ -158,12 +137,6 @@ export const ADAMS_RING_RADIUS_WORLD =
 export const ADAMS_ARC_ANGULAR_SPEED = 0.085;
 export const NEPTUNE_POLAR_RADIUS_RATIO =
   NEPTUNE_POLAR_RADIUS_WORLD / NEPTUNE_RADIUS_WORLD;
-export const RING_OUTER_RADIUS_WORLD = 2.72 * NEPTUNE_RADIUS_WORLD;
-export const RING_INNER_RADIUS_WORLD = 1.58 * NEPTUNE_RADIUS_WORLD;
-
-export const PROBE_START_ANGLE_RAD = 2.61;
-export const PROBE_START_RADIUS_WORLD = 28.2;
-export const PROBE_START_HEIGHT_WORLD = 0.7;
 
 const TRITON_ORBIT_QUATERNION = new Quaternion()
   .setFromAxisAngle(new Vector3(1, 0, 0), TRITON_ORBIT_INCLINATION_RAD)
@@ -215,62 +188,6 @@ export function getTritonOrbitPositionAtAngle(
       Math.sin(angleRad) * orbitRadius,
     )
     .applyQuaternion(TRITON_ORBIT_QUATERNION);
-}
-
-export function getKeplerianSpeed(radiusWorld: number): number {
-  return Math.sqrt(NEPTUNE_MU_WORLD / Math.max(radiusWorld, 0.001));
-}
-
-export function getProbeStartState(): {
-  position: Vector3;
-  velocity: Vector3;
-  quaternion: Quaternion;
-} {
-  const equatorialPosition = new Vector3(
-    Math.cos(PROBE_START_ANGLE_RAD) * PROBE_START_RADIUS_WORLD,
-    PROBE_START_HEIGHT_WORLD,
-    Math.sin(PROBE_START_ANGLE_RAD) * PROBE_START_RADIUS_WORLD,
-  );
-  const position = equatorialPosition
-    .clone()
-    .applyQuaternion(NEPTUNE_GROUP_QUATERNION);
-  const tangent = new Vector3(
-    Math.sin(PROBE_START_ANGLE_RAD),
-    0,
-    -Math.cos(PROBE_START_ANGLE_RAD),
-  )
-    .normalize()
-    .applyQuaternion(NEPTUNE_GROUP_QUATERNION);
-  const speed = getKeplerianSpeed(position.length());
-  const velocity = tangent.clone().multiplyScalar(speed);
-  const forward = tangent.clone();
-  const up = new Vector3(0, 1, 0);
-  const quaternion = new Quaternion().setFromRotationMatrix(
-    new Matrix4().lookAt(position, position.clone().add(forward), up),
-  );
-  return { position, velocity, quaternion };
-}
-
-export function localizeToNeptuneFrame(
-  worldPosition: Vector3,
-  target = new Vector3(),
-): Vector3 {
-  return target
-    .copy(worldPosition)
-    .applyQuaternion(NEPTUNE_GROUP_QUATERNION.clone().invert());
-}
-
-export function magneticFluxAt(
-  worldPosition: Vector3,
-  _targetAxis?: Vector3,
-): number {
-  return (
-    computeMagneticFluxAtProbe(
-      worldPosition,
-      NEPTUNE_MAGNETIC_FRAME,
-      NEPTUNE_RADIUS_WORLD,
-    ) * MAGNETIC_EQUATORIAL_FIELD_NT
-  );
 }
 
 export function computeMagneticFluxAtProbe(

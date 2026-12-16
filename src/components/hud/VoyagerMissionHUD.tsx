@@ -7,6 +7,7 @@ import {
   computeTritonPosition3D,
 } from "@/math/neptuneConstants";
 import { J2000_EPOCH_MS, MS_PER_DAY } from "@/math/simClock";
+import { formatDecimal, formatInteger } from "@/lib/format";
 import {
   VOYAGER_BASE_SPEED,
   VOYAGER_MISSION_END_LABEL,
@@ -20,18 +21,6 @@ import {
 } from "@/data/voyager1989Mission";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import { useSimStore } from "@/store/useSimStore";
-
-function formatInteger(value: number): string {
-  return Math.round(Number.isFinite(value) ? value : 0)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-}
-
-function formatDecimal(value: number): string {
-  return (Number.isFinite(value) ? value : 0)
-    .toFixed(1)
-    .replace(".", ",");
-}
 
 export function VoyagerMissionHUD() {
   const cameraMode = useSimStore((state) => state.cameraMode);
@@ -168,7 +157,7 @@ export function VoyagerMissionHUD() {
             <span>RANGE TRITON</span>
             <strong>{formatInteger(distTritonKm)} KM</strong>
             <span>V_REL</span>
-            <strong>{formatDecimal(activeMilestone.relSpeedKms)} KM/S</strong>
+            <strong>{formatDecimal(activeMilestone.relSpeedKms, 1)} KM/S</strong>
           </div>
         </div>
       ) : null}

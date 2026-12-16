@@ -25,6 +25,7 @@ import {
   getNeptuneSurfaceRadius,
 } from "@/math/neptuneConstants";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
+import { isTextInput } from "@/lib/format";
 import {
   probeNavState,
   type ProjectedMarker,
@@ -93,15 +94,6 @@ const _camForward = new Vector3();
 const _projPoint = new Vector3();
 const _velDir = new Vector3();
 const _retroDir = new Vector3();
-
-function isTextInput(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.tagName === "INPUT" ||
-      target.tagName === "TEXTAREA" ||
-      target.tagName === "SELECT")
-  );
-}
 
 function projectDirectionToMarker(
   origin: Vector3,

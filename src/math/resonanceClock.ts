@@ -9,8 +9,6 @@ export const GALATEA_RESONANCE_PERIOD_DAYS =
 export const ADAMS_ORBIT_PERIOD_DAYS =
   GALATEA_RESONANCE_PERIOD_DAYS * (43 / 42);
 
-export const FRATERNITE_CENTER_RAD = 0;
-
 export interface ResonanceClockState {
   arcPhaseRad: number;
   galateaAngleRad: number;

@@ -33,7 +33,6 @@ export class NeptuneAudioEngine {
   private lastDustBurstMs = 0;
   private activeImpactVoices = 0;
   private readonly maxImpactVoices = 6;
-  private autoUnlockCleanup: (() => void) | null = null;
 
   /**
    * Inicializa el grafo de audio tras el primer gesto del usuario (click o tecla).
@@ -82,34 +81,6 @@ export class NeptuneAudioEngine {
     if (this.ctx.state === "suspended") {
       await this.ctx.resume();
     }
-  }
-
-  public bindAutoUnlock(): () => void {
-    if (typeof window === "undefined") {
-      return () => undefined;
-    }
-    if (this.autoUnlockCleanup) {
-      return this.autoUnlockCleanup;
-    }
-
-    const unlock = () => {
-      if (this.enabled) {
-        void this.init();
-      }
-      cleanup();
-    };
-    const cleanup = () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-      if (this.autoUnlockCleanup === cleanup) {
-        this.autoUnlockCleanup = null;
-      }
-    };
-
-    window.addEventListener("pointerdown", unlock, { passive: true });
-    window.addEventListener("keydown", unlock);
-    this.autoUnlockCleanup = cleanup;
-    return cleanup;
   }
 
   public async setEnabled(enable: boolean): Promise<void> {

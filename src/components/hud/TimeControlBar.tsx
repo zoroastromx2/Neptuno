@@ -9,6 +9,7 @@ import {
   formatSimRateLabel,
   simClock,
 } from "@/math/simClock";
+import { formatUtc, isTextInput } from "@/lib/format";
 import { useSimStore } from "@/store/useSimStore";
 
 const RATE_CHIPS = [
@@ -19,20 +20,6 @@ const RATE_CHIPS = [
   { value: 2_592_000, label: "30d/s" },
   { value: 31_557_600, label: "1a/s" },
 ] as const;
-
-function formatUtc(epochMs: number): string {
-  if (!Number.isFinite(epochMs)) {
-    return "—";
-  }
-  try {
-    return `${new Date(epochMs)
-      .toISOString()
-      .replace("T", " ")
-      .slice(0, 19)} UTC`;
-  } catch {
-    return "—";
-  }
-}
 
 function formatRateLabel(
   rateSecPerSec: number,
@@ -46,16 +33,6 @@ function formatRateLabel(
     return "TIEMPO REAL · 1 s/s";
   }
   return formatSimRateLabel(rateSecPerSec);
-}
-
-function isTextInput(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.tagName === "INPUT" ||
-      target.tagName === "TEXTAREA" ||
-      target.tagName === "SELECT" ||
-      target.isContentEditable)
-  );
 }
 
 function cue(
