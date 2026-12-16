@@ -112,6 +112,9 @@ export const VOYAGER_TRITON_FLYBY_DISTANCE_WORLD =
 export const VOYAGER_BASE_SPEED = 0.028;
 export const VOYAGER_DUST_CROSSINGS = [0.3, 0.65] as const;
 export const VOYAGER_MISSION_END_LABEL = "10:30 UTC · 25 AGO 1989";
+export const voyagerRuntime = {
+  progress: 0.08,
+};
 
 const LOCAL_CONTROL_POINTS = [
   [-105, 55, -35],

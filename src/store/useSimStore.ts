@@ -11,6 +11,7 @@ import {
 import {
   VOYAGER_BASE_SPEED,
   VOYAGER_MILESTONES,
+  voyagerRuntime,
 } from "@/data/voyager1989Mission";
 import {
   buildEphemerisCameraPreset,
@@ -306,6 +307,7 @@ export const useSimStore = create<SimState>((set) => ({
         cameraMode === "VOYAGER_1989" &&
         state.cameraMode !== "VOYAGER_1989"
       ) {
+        voyagerRuntime.progress = 0.08;
         return {
           cameraMode,
           voyagerProgress: 0.08,
@@ -413,10 +415,11 @@ export const useSimStore = create<SimState>((set) => ({
     set((state) => ({
       probeTelemetry: { ...state.probeTelemetry, ...telemetry },
     })),
-  setVoyagerProgress: (voyagerProgress) =>
-    set({
-      voyagerProgress: Math.max(0, Math.min(1, voyagerProgress)),
-    }),
+  setVoyagerProgress: (voyagerProgress) => {
+    const clamped = Math.max(0, Math.min(1, voyagerProgress));
+    voyagerRuntime.progress = clamped;
+    set({ voyagerProgress: clamped });
+  },
   setVoyagerPlaying: (voyagerPlaying) => set({ voyagerPlaying }),
   setVoyagerSpeed: (voyagerSpeed) =>
     set({ voyagerSpeed: Math.max(0.001, Math.min(0.3, voyagerSpeed)) }),
@@ -428,6 +431,7 @@ export const useSimStore = create<SimState>((set) => ({
     if (!milestone) {
       return;
     }
+    voyagerRuntime.progress = milestone.t;
     set({
       voyagerProgress: milestone.t,
       activeMilestoneId: milestone.id,

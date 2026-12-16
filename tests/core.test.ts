@@ -35,6 +35,7 @@ import {
   formatSimRateLabel,
 } from "@/math/simClock";
 import { findTritonEvent } from "@/math/tritonEventFinder";
+import { voyagerRuntime } from "@/data/voyager1989Mission";
 import { useSimStore } from "@/store/useSimStore";
 
 test("Kepler solver converges for the most eccentric catalog moon", () => {
@@ -190,6 +191,18 @@ test("Triton event buttons return distinct next and previous events", () => {
   assert.ok(back && back.midEpochMs < second.midEpochMs);
   if (!back) return;
   assert.ok(Math.abs(back.midEpochMs - first.midEpochMs) < 1000);
+});
+
+test("Voyager seek actions keep runtime and store in sync", () => {
+  const store = () => useSimStore.getState();
+  store().setCameraMode("VOYAGER_1989");
+  assert.equal(voyagerRuntime.progress, 0.08);
+  store().jumpToMilestone("periapsis");
+  assert.equal(store().voyagerProgress, 0.48);
+  assert.equal(voyagerRuntime.progress, 0.48);
+  store().setVoyagerProgress(0.6);
+  assert.equal(store().voyagerProgress, 0.6);
+  assert.equal(voyagerRuntime.progress, 0.6);
 });
 
 test("Pilot mode locks time rate and Voyager entry clears pause", () => {

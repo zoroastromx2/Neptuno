@@ -7,6 +7,7 @@ import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import {
   getVoyagerEpochMs,
   getVoyagerPosition,
+  voyagerRuntime,
 } from "@/data/voyager1989Mission";
 import {
   NEPTUNE_RADIUS_WORLD,
@@ -59,7 +60,7 @@ export function SimulationClockDriver() {
     const previousEpochMs = simClock.epochMs;
 
     if (state.cameraMode === "VOYAGER_1989") {
-      const epochMs = getVoyagerEpochMs(state.voyagerProgress);
+      const epochMs = getVoyagerEpochMs(voyagerRuntime.progress);
       setSimClockEpoch(epochMs);
       simClock.lastDeltaSimDays =
         (epochMs - previousEpochMs) / MS_PER_DAY;
@@ -94,7 +95,7 @@ export function SimulationClockDriver() {
     uSimShaderTime.value = simClock.shaderTimeSec;
 
     if (state.cameraMode === "VOYAGER_1989") {
-      getVoyagerPosition(state.voyagerProgress, _audioPosition);
+      getVoyagerPosition(voyagerRuntime.progress, _audioPosition);
     } else if (state.cameraMode === "PILOT_PROBE") {
       const probeBody = probeBodyRef.current;
       if (probeBody) {

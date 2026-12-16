@@ -41,7 +41,10 @@ import {
   eclipticLonLatToDir,
   galacticLonLatToDir,
 } from "@/math/celestialBasis";
-import { getVoyagerPosition } from "@/data/voyager1989Mission";
+import {
+  getVoyagerPosition,
+  voyagerRuntime,
+} from "@/data/voyager1989Mission";
 import { createCelestialGridMaterial } from "@/shaders/tsl/createCelestialGridMaterial";
 import { createStarReticleMaterial } from "@/shaders/tsl/createStarReticleMaterial";
 import { useSimStore } from "@/store/useSimStore";
@@ -412,7 +415,7 @@ export function CelestialNavOverlay() {
 
     const voyagerMode = store.cameraMode === "VOYAGER_1989";
     const origin = voyagerMode
-      ? getVoyagerPosition(store.voyagerProgress, scratch.origin)
+      ? getVoyagerPosition(voyagerRuntime.progress, scratch.origin)
       : scratch.origin.copy(camera.position);
     scratch.sunDir
       .copy(liveSunDirection);

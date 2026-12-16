@@ -17,6 +17,7 @@ import {
   getVoyagerNextMilestone,
   getVoyagerPosition,
   getVoyagerTargetPosition,
+  voyagerRuntime,
 } from "@/data/voyager1989Mission";
 import {
   getMoonById,
@@ -206,7 +207,7 @@ export function CameraController() {
     if (cameraMode === "VOYAGER_1989") {
       if (!voyagerOpticalView) {
         getVoyagerPosition(
-          useSimStore.getState().voyagerProgress,
+          voyagerRuntime.progress,
           scratch.voyagerShip,
         );
         scratch.relative.copy(scratch.voyagerShip).normalize();
@@ -492,7 +493,7 @@ export function CameraController() {
       return;
     }
 
-    const progress = useSimStore.getState().voyagerProgress;
+    const progress = voyagerRuntime.progress;
     getVoyagerPosition(progress, scratch.voyagerShip);
 
     if (!voyagerOpticalView) {

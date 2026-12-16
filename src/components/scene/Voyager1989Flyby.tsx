@@ -26,6 +26,7 @@ import {
   getVoyagerMilestoneAtProgress,
   getVoyagerPosition,
   getVoyagerTangent,
+  voyagerRuntime,
 } from "@/data/voyager1989Mission";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import { createVoyagerTrajectoryMaterial } from "@/shaders/tsl/createTrajectoryMaterial";
@@ -115,8 +116,9 @@ export function Voyager1989Flyby() {
   const instrumentMountRef = useRef<Object3D>(null);
   const markerMeshRefs = useRef<(Mesh | null)[]>([]);
   const hoveredMilestoneRef = useRef<string | null>(null);
-  const progressRef = useRef(useSimStore.getState().voyagerProgress);
+  const progressRef = useRef(voyagerRuntime.progress);
   const lastWrittenProgressRef = useRef(progressRef.current);
+  const lastStoreSyncRef = useRef(0);
   const dustTriggeredRef = useRef([false, false]);
 
   const scratch = useMemo(
@@ -209,6 +211,7 @@ export function Voyager1989Flyby() {
     ) {
       progressRef.current = stateProgress;
       lastWrittenProgressRef.current = stateProgress;
+      voyagerRuntime.progress = stateProgress;
     }
 
     if (voyagerPlaying) {
@@ -220,11 +223,18 @@ export function Voyager1989Flyby() {
         setVoyagerPlaying(false);
       }
     }
+    voyagerRuntime.progress = progressRef.current;
 
+    const storeSyncDue =
+      !voyagerPlaying ||
+      progressRef.current >= 1 ||
+      state.clock.elapsedTime - lastStoreSyncRef.current >= 0.1;
     if (
       Math.abs(progressRef.current - lastWrittenProgressRef.current) >
-      1e-6
+        1e-6 &&
+      storeSyncDue
     ) {
+      lastStoreSyncRef.current = state.clock.elapsedTime;
       lastWrittenProgressRef.current = progressRef.current;
       setVoyagerProgress(progressRef.current);
     }
