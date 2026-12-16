@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { getVoyagerMissionMinutes } from "@/data/voyager1989Mission";
+import { getVoyagerEpochMs } from "@/data/voyager1989Mission";
 import { updateResonanceClock } from "@/math/resonanceClock";
 import {
   computeNeptuneSunDirection,
@@ -10,7 +10,6 @@ import {
 } from "@/math/neptuneSeasons";
 import {
   MS_PER_DAY,
-  VOYAGER_FLYBY_START_EPOCH_MS,
   setSimClockEpoch,
   simClock,
 } from "@/math/simClock";
@@ -44,11 +43,7 @@ export function SimulationClockDriver() {
     const previousEpochMs = simClock.epochMs;
 
     if (state.cameraMode === "VOYAGER_1989") {
-      const missionMinutes = getVoyagerMissionMinutes(
-        state.voyagerProgress,
-      );
-      const epochMs =
-        VOYAGER_FLYBY_START_EPOCH_MS + missionMinutes * 60_000;
+      const epochMs = getVoyagerEpochMs(state.voyagerProgress);
       setSimClockEpoch(epochMs);
       simClock.lastDeltaSimDays =
         (epochMs - previousEpochMs) / MS_PER_DAY;

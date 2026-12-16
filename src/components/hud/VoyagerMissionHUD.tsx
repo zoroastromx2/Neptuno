@@ -4,17 +4,19 @@ import { useMemo } from "react";
 import { Vector3 } from "three";
 import {
   KM_PER_UNIT,
+  computeTritonPosition3D,
 } from "@/math/neptuneConstants";
+import { J2000_EPOCH_MS, MS_PER_DAY } from "@/math/simClock";
 import {
   VOYAGER_BASE_SPEED,
   VOYAGER_MISSION_END_LABEL,
   VOYAGER_MILESTONES,
   formatVoyagerMilestoneTime,
   formatVoyagerScet,
+  getVoyagerEpochMs,
   getVoyagerMilestoneAtProgress,
   getVoyagerMilestoneById,
   getVoyagerPosition,
-  getVoyagerTritonPosition,
 } from "@/data/voyager1989Mission";
 import { neptuneAudio } from "@/audio/NeptuneAudioEngine";
 import { useSimStore } from "@/store/useSimStore";
@@ -89,7 +91,10 @@ export function VoyagerMissionHUD() {
   }
 
   getVoyagerPosition(voyagerProgress, scratch.ship);
-  getVoyagerTritonPosition(voyagerProgress, scratch.triton);
+  computeTritonPosition3D(
+    (getVoyagerEpochMs(voyagerProgress) - J2000_EPOCH_MS) / MS_PER_DAY,
+    scratch.triton,
+  );
   const distNeptuneKm = scratch.ship.length() * KM_PER_UNIT;
   const distTritonKm =
     scratch.ship.distanceTo(scratch.triton) * KM_PER_UNIT;

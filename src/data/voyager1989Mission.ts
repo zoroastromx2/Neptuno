@@ -1,14 +1,18 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 import {
   ADAMS_RING_RADIUS_WORLD,
-  DEG2RAD,
   KM_PER_UNIT,
   NEPTUNE_GROUP_QUATERNION,
   NEPTUNE_RADIUS_WORLD,
   TRITON_RADIUS_WORLD,
-  getTritonOrbitPositionAtAngle,
+  computeTritonPosition3D,
 } from "@/math/neptuneConstants";
 import { resonanceClock } from "@/math/resonanceClock";
+import {
+  J2000_EPOCH_MS,
+  MS_PER_DAY,
+  VOYAGER_FLYBY_START_EPOCH_MS,
+} from "@/math/simClock";
 
 export type VoyagerTargetKey =
   | "NEPTUNE"
@@ -98,27 +102,16 @@ export const VOYAGER_MILESTONES: readonly VoyagerMilestone[] = [
 ];
 
 export const VOYAGER_TRITON_ENCOUNTER_PROGRESS = 0.88;
+const VOYAGER_TRITON_ENCOUNTER_MINUTES = 550;
+const VOYAGER_TRITON_ENCOUNTER_EPOCH_MS =
+  VOYAGER_FLYBY_START_EPOCH_MS +
+  VOYAGER_TRITON_ENCOUNTER_MINUTES * 60_000;
 export const VOYAGER_TRITON_FLYBY_DISTANCE_KM = 39_800;
 export const VOYAGER_TRITON_FLYBY_DISTANCE_WORLD =
   VOYAGER_TRITON_FLYBY_DISTANCE_KM / KM_PER_UNIT;
 export const VOYAGER_BASE_SPEED = 0.028;
 export const VOYAGER_DUST_CROSSINGS = [0.3, 0.65] as const;
 export const VOYAGER_MISSION_END_LABEL = "10:30 UTC · 25 AGO 1989";
-
-const TRITON_START_ANGLE_DEG = 330;
-const TRITON_ENCOUNTER_ANGLE_DEG = 240;
-
-export function getVoyagerTritonPosition(
-  progress: number,
-  target = new Vector3(),
-): Vector3 {
-  const clamped = Math.max(0, Math.min(1, progress));
-  const phase = clamped / VOYAGER_TRITON_ENCOUNTER_PROGRESS;
-  const angleDeg =
-    TRITON_START_ANGLE_DEG +
-    (TRITON_ENCOUNTER_ANGLE_DEG - TRITON_START_ANGLE_DEG) * phase;
-  return getTritonOrbitPositionAtAngle(angleDeg * DEG2RAD, target);
-}
 
 const LOCAL_CONTROL_POINTS = [
   [-105, 55, -35],
@@ -136,8 +129,8 @@ const controlPoints = LOCAL_CONTROL_POINTS.map(([x, y, z]) =>
   new Vector3(x, y, z).applyQuaternion(NEPTUNE_GROUP_QUATERNION),
 );
 
-const tritonEncounter = getVoyagerTritonPosition(
-  VOYAGER_TRITON_ENCOUNTER_PROGRESS,
+const tritonEncounter = computeTritonPosition3D(
+  (VOYAGER_TRITON_ENCOUNTER_EPOCH_MS - J2000_EPOCH_MS) / MS_PER_DAY,
 );
 const outboundControl = controlPoints[7];
 const encounterDirection = tritonEncounter
@@ -262,7 +255,10 @@ const TIME_ANCHORS = [
   { progress: 0.3, minutes: 173 },
   { progress: 0.48, minutes: 236 },
   { progress: 0.65, minutes: 314 },
-  { progress: 0.88, minutes: 550 },
+  {
+    progress: VOYAGER_TRITON_ENCOUNTER_PROGRESS,
+    minutes: VOYAGER_TRITON_ENCOUNTER_MINUTES,
+  },
   { progress: 1, minutes: 630 },
 ] as const;
 
@@ -278,6 +274,13 @@ export function getVoyagerMissionMinutes(progress: number): number {
     }
   }
   return TIME_ANCHORS[TIME_ANCHORS.length - 1].minutes;
+}
+
+export function getVoyagerEpochMs(progress: number): number {
+  return (
+    VOYAGER_FLYBY_START_EPOCH_MS +
+    getVoyagerMissionMinutes(progress) * 60_000
+  );
 }
 
 export function formatVoyagerScet(progress: number): string {
